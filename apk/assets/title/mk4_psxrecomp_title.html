@@ -1,0 +1,2712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mortal Kombat 4 Recomp — Tela Título, Controles Touch & Conquistas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap');
+
+    :root {
+      --mk-gold: #e7c582;
+      --mk-gold-bright: #fff0c2;
+      --mk-orange: #ff5a00;
+      --mk-red: #b81d13;
+      --xbox-green: #7bc143;
+      --panel-bg: rgba(14, 11, 9, 0.94);
+      --border-stone: rgba(196, 154, 92, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #070605;
+      font-family: 'Rajdhani', sans-serif;
+      color: #f2e6d0;
+    }
+
+    /* Tela Título 20:9 */
+    #title-screen {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #070605;
+    }
+
+    #bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      transform-origin: center center;
+      animation: subtleBreathe 14s ease-in-out infinite alternate;
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    @keyframes subtleBreathe {
+      0% { transform: scale(1.0); }
+      100% { transform: scale(1.016); }
+    }
+
+    #bg-picker-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 6, 5, 0.85);
+      z-index: 15;
+    }
+
+    #bg-picker-btn {
+      padding: 14px 24px;
+      background: rgba(25, 18, 13, 0.95);
+      border: 1px solid var(--mk-gold);
+      color: var(--mk-gold-bright);
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 90, 0, 0.35);
+    }
+
+    #fps-hud {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 25;
+      font-family: 'Rajdhani', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: #ff9d3b;
+      background: rgba(10, 8, 6, 0.72);
+      border: 1px solid rgba(231, 197, 130, 0.25);
+      padding: 3px 10px;
+      border-radius: 3px;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* Barra de Menu no Altar Inferior */
+    #altar-menu {
+      position: absolute;
+      bottom: 5.8%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2.8vw, 42px);
+      z-index: 10;
+      padding: 6px 20px;
+      white-space: nowrap;
+    }
+
+    .menu-item {
+      position: relative;
+      background: transparent;
+      border: none;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: clamp(12px, 1.45vw, 20px);
+      letter-spacing: 0.11em;
+      color: rgba(226, 204, 166, 0.78);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      cursor: pointer;
+      padding: 6px 8px;
+      transition: color 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease;
+    }
+
+    .menu-item:hover,
+    .menu-item.active {
+      color: #fff3d1;
+      transform: translateY(-1px) scale(1.04);
+      text-shadow:
+        0 0 10px rgba(255, 115, 0, 0.95),
+        0 0 22px rgba(255, 60, 0, 0.75),
+        0 2px 6px rgba(0, 0, 0, 1);
+    }
+
+    .menu-item::after {
+      content: '';
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      bottom: -2px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ff7b00, #ffd27d, #ff7b00, transparent);
+      box-shadow: 0 0 12px 2px rgba(255, 85, 0, 0.85);
+      opacity: 0;
+      transform: scaleX(0.4);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .menu-item.active::after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    /* Modais */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 3, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(840px, 95vw);
+      max-height: 88vh;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-stone);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.92), inset 0 0 24px rgba(255, 90, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px 48px;
+      border-bottom: 1px solid var(--border-stone);
+      background: linear-gradient(90deg, rgba(184, 29, 19, 0.25), rgba(20, 15, 11, 0.9));
+      text-align: center;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--mk-gold-bright);
+      text-shadow: 0 0 12px rgba(255, 90, 0, 0.45);
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 1px solid rgba(231, 197, 130, 0.35);
+      color: var(--mk-gold);
+      width: 30px;
+      height: 30px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      border-color: var(--mk-orange);
+      color: #fff;
+    }
+
+    .tabs-bar {
+      display: flex;
+      background: rgba(10, 8, 6, 0.95);
+      border-bottom: 1px solid var(--border-stone);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 11px 10px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #a9926c;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--mk-gold-bright);
+    }
+
+    .tab-btn.active {
+      color: #fff2cf;
+      border-bottom-color: var(--mk-orange);
+      background: rgba(255, 90, 0, 0.1);
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 14px;
+      background: rgba(24, 19, 14, 0.72);
+      border: 1px solid rgba(231, 197, 130, 0.14);
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f3e4c8;
+      letter-spacing: 0.5px;
+    }
+
+    .setting-key {
+      font-size: 11px;
+      color: #9e8763;
+      font-family: monospace;
+    }
+
+    select, input[type="text"] {
+      background: #120e0a;
+      color: var(--mk-gold-bright);
+      border: 1px solid rgba(231, 197, 130, 0.35);
+      padding: 6px 10px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 170px;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--mk-orange);
+    }
+
+    input[type="range"] {
+      accent-color: var(--mk-orange);
+      width: 140px;
+      cursor: pointer;
+    }
+
+    .toggle-btn {
+      min-width: 96px;
+      padding: 6px 12px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 1px solid rgba(231, 197, 130, 0.35);
+      background: #15100c;
+      color: #9e8763;
+    }
+
+    .toggle-btn.on {
+      background: rgba(255, 90, 0, 0.22);
+      border-color: var(--mk-orange);
+      color: #fff2cf;
+    }
+
+    .bind-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .bind-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(24, 19, 14, 0.72);
+      border: 1px solid rgba(231, 197, 130, 0.14);
+    }
+
+    .bind-btn {
+      padding: 4px 10px;
+      background: #140f0b;
+      border: 1px solid var(--border-stone);
+      color: var(--mk-gold-bright);
+      font-family: monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .bind-btn.listening {
+      border-color: var(--mk-orange);
+      background: rgba(255, 90, 0, 0.25);
+      color: #fff;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-stone);
+      background: rgba(10, 8, 6, 0.96);
+    }
+
+    .action-btn {
+      padding: 8px 16px;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+      border: 1px solid var(--border-stone);
+      background: rgba(28, 21, 15, 0.9);
+      color: var(--mk-gold-bright);
+      transition: 0.15s;
+    }
+
+    .action-btn:hover {
+      border-color: var(--mk-orange);
+      background: rgba(255, 90, 0, 0.22);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(180deg, #b82909, #7a1404);
+      border-color: #ff7b00;
+      color: #fff7e2;
+    }
+
+    .action-btn.primary:hover {
+      filter: brightness(1.15);
+    }
+
+    /* ============================================================
+       EDITOR DE CONTROLES TOUCH COM GRID + BOTÕES VIRTUAIS MK4
+       ============================================================ */
+    #touch-editor-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      display: none;
+      background: radial-gradient(circle at center, rgba(24, 16, 11, 0.92), rgba(7, 5, 4, 0.98));
+      overflow: hidden;
+    }
+
+    #touch-editor-overlay.open {
+      display: block;
+    }
+
+    /* Grade visual alinhada (snap-to-grid) */
+    #touch-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(231, 197, 130, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(231, 197, 130, 0.11) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255, 90, 0, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 90, 0, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      pointer-events: none;
+    }
+
+    #touch-grid-bg.hidden-grid {
+      background-image: none;
+    }
+
+    /* Linha central de simetria */
+    #touch-grid-bg::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      background: rgba(255, 90, 0, 0.35);
+    }
+
+    /* Barra superior flutuante do Editor Touch */
+    #touch-editor-toolbar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: rgba(14, 11, 9, 0.94);
+      border: 1px solid var(--border-stone);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.88);
+    }
+
+    .te-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--mk-gold-bright);
+    }
+
+    .te-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e7c582;
+    }
+
+    .te-ctrl input[type="range"] {
+      width: 92px;
+    }
+
+    .te-btn {
+      padding: 5px 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border: 1px solid var(--border-stone);
+      background: #1b140e;
+      color: var(--mk-gold-bright);
+      cursor: pointer;
+    }
+
+    .te-btn:hover {
+      border-color: var(--mk-orange);
+    }
+
+    .te-btn.save {
+      background: linear-gradient(180deg, #b82909, #7a1404);
+      border-color: #ff7b00;
+      color: #fff;
+    }
+
+    /* ============================================================
+       CONTROLES VIRTUAIS MORTAL KOMBAT 4 (SÓ APARECEM NO JOGO OU EDITOR)
+       ============================================================ */
+    #mk4-virtual-pad {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      pointer-events: none;
+      display: none;
+    }
+
+    #mk4-virtual-pad.visible {
+      display: block;
+    }
+
+    .vpad-node {
+      position: absolute;
+      pointer-events: auto;
+      touch-action: none;
+      transform: translate(-50%, -50%);
+      transition: filter 0.1s ease;
+    }
+
+    .vpad-node.editing {
+      outline: 1px dashed rgba(255, 160, 40, 0.75);
+      outline-offset: 4px;
+      cursor: grab;
+    }
+
+    .vpad-node.editing.selected {
+      outline: 2px solid #ff6a00;
+      filter: drop-shadow(0 0 10px rgba(255, 90, 0, 0.8));
+    }
+
+    /* Botão estilo medalhão de pedra/ouro/fogo MK4 */
+    .mk4-vbtn {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #2d2117 0%, #17100b 65%, #0c0805 100%);
+      border: 2px solid #c99e57;
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.88),
+        inset 0 1px 3px rgba(255, 224, 150, 0.35),
+        inset 0 -3px 8px rgba(184, 29, 19, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--mk-gold-bright);
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mk4-vbtn::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 115, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .mk4-vbtn:active,
+    .mk4-vbtn.pressed {
+      transform: scale(0.92);
+      border-color: #ff6a00;
+      background: radial-gradient(circle at 50% 45%, #5c1908 0%, #240c05 75%, #120603 100%);
+      box-shadow:
+        0 0 18px rgba(255, 90, 0, 0.85),
+        inset 0 0 10px rgba(255, 160, 40, 0.65);
+    }
+
+    .mk4-vbtn svg {
+      width: 48%;
+      height: 48%;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+    }
+
+    .mk4-vbtn-tag {
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      line-height: 1;
+      margin-top: 1px;
+      color: #ffd78c;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    /* Botões pill (START / SELECT) */
+    .mk4-vpill {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #281d14 0%, #120c08 100%);
+      border: 1.5px solid #b88c46;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 224, 150, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--mk-gold-bright);
+    }
+
+    .mk4-vpill:active,
+    .mk4-vpill.pressed {
+      border-color: #ff6a00;
+      background: linear-gradient(180deg, #6e1c07 0%, #290903 100%);
+      box-shadow: 0 0 14px rgba(255, 90, 0, 0.8);
+    }
+
+    /* Direcional D-Pad / Analógico MK4 */
+    .mk4-dpad-base {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(28, 20, 14, 0.88) 0%, rgba(12, 9, 6, 0.94) 72%, rgba(5, 4, 3, 0.98) 100%);
+      border: 2px solid rgba(201, 158, 87, 0.72);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.88), inset 0 0 16px rgba(255, 90, 0, 0.16);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mk4-dpad-cross {
+      position: relative;
+      width: 78%;
+      height: 78%;
+    }
+
+    .mk4-dpad-arm-v {
+      position: absolute;
+      left: 33%;
+      top: 0;
+      width: 34%;
+      height: 100%;
+      background: linear-gradient(180deg, #2c2016, #16100b);
+      border: 1.5px solid #b88c46;
+      border-radius: 6px;
+    }
+
+    .mk4-dpad-arm-h {
+      position: absolute;
+      top: 33%;
+      left: 0;
+      width: 100%;
+      height: 34%;
+      background: linear-gradient(90deg, #2c2016, #16100b);
+      border: 1.5px solid #b88c46;
+      border-radius: 6px;
+    }
+
+    .mk4-dpad-center {
+      position: absolute;
+      top: 35%;
+      left: 35%;
+      width: 30%;
+      height: 30%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff6a00 0%, #6b1a06 80%);
+      border: 1px solid #ffd27d;
+    }
+
+    /* ============================================================
+       TELA DE CONQUISTAS (ACHIEVEMENTS) COM TROFÉUS 3D
+       ============================================================ */
+    .ach-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(255, 90, 0, 0.14), rgba(20, 15, 11, 0.9));
+      border: 1px solid rgba(231, 197, 130, 0.25);
+    }
+
+    .ach-stats {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--mk-gold-bright);
+    }
+
+    .ach-progress-wrap {
+      flex: 1;
+      max-width: 280px;
+      height: 10px;
+      background: #120d09;
+      border: 1px solid rgba(231, 197, 130, 0.3);
+      overflow: hidden;
+    }
+
+    .ach-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b82909, #ff7b00, #ffd27d);
+      transition: width 0.35s ease;
+    }
+
+    .ach-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 10px;
+    }
+
+    .ach-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 14px;
+      background: rgba(20, 16, 12, 0.78);
+      border: 1px solid rgba(231, 197, 130, 0.16);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .ach-card.unlocked {
+      border-color: rgba(255, 145, 0, 0.55);
+      background: linear-gradient(90deg, rgba(255, 90, 0, 0.14), rgba(24, 18, 13, 0.9));
+    }
+
+    .ach-card.locked {
+      opacity: 0.65;
+    }
+
+    .ach-trophy-badge {
+      width: 50px;
+      height: 50px;
+      min-width: 50px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 30%, #3a2a18, #120d08);
+      border: 1px solid rgba(231, 197, 130, 0.35);
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+
+    .ach-card.unlocked .ach-trophy-badge {
+      border-color: #ffae00;
+      box-shadow: 0 0 14px rgba(255, 120, 0, 0.45), inset 0 0 8px rgba(255, 200, 80, 0.25);
+    }
+
+    .ach-card-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ach-card-title {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mk-gold-bright);
+    }
+
+    .ach-card-desc {
+      font-size: 13px;
+      color: #c2ae8c;
+      line-height: 1.25;
+    }
+
+    .ach-card-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .ach-gs {
+      font-weight: 700;
+      font-size: 13px;
+      color: #ffb84d;
+      background: rgba(255, 140, 0, 0.12);
+      border: 1px solid rgba(255, 165, 0, 0.35);
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .ach-test-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+      background: #17120d;
+      border: 1px solid rgba(231, 197, 130, 0.3);
+      color: #e7c582;
+      cursor: pointer;
+    }
+
+    .ach-test-btn:hover {
+      border-color: var(--mk-orange);
+      color: #fff;
+    }
+
+    /* ============================================================
+       POPUP DE CONQUISTA ESTILO XBOX 360 COM TROFÉU 3D VOLUMÉTRICO
+       ============================================================ */
+    #xbox360-toast {
+      position: fixed;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px) scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 350px;
+      max-width: 90vw;
+      height: 68px;
+      padding: 8px 24px 8px 10px;
+      border-radius: 35px;
+      background: linear-gradient(180deg, #3c4043 0%, #232629 48%, #151719 100%);
+      border: 1.5px solid #8a929a;
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        0 0 18px rgba(123, 193, 67, 0.35);
+      transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    #xbox360-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .xb-orb {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #9be25a 0%, #559e24 55%, #23470c 100%);
+      border: 2px solid #d5e2eb;
+      box-shadow:
+        0 0 14px rgba(123, 193, 67, 0.85),
+        inset 0 2px 5px rgba(255, 255, 255, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .xb-orb::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 255, 255, 0.55);
+      animation: xbRingSpin 4s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes xbRingSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    #xb-trophy-3d-canvas {
+      width: 46px;
+      height: 46px;
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+
+    .xb-text-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .xb-header-line {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #a9e674;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+
+    .xb-ach-name {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(18, 13, 9, 0.95);
+      border: 1px solid var(--mk-orange);
+      color: #fff2cf;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 98;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #fade-curtain {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-family: 'Cinzel', serif;
+      color: var(--mk-gold-bright);
+      letter-spacing: 3px;
+      font-size: 18px;
+    }
+
+    #fade-curtain.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #btn-exit-gameplay-sim {
+      display: none;
+      padding: 8px 18px;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      background: rgba(28, 20, 14, 0.9);
+      border: 1px solid var(--mk-gold);
+      color: var(--mk-gold-bright);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="title-screen">
+    <img id="bg-img" src="./image_14e242.jpg" alt="Mortal Kombat 4" />
+
+    <div id="bg-picker-overlay">
+      <button id="bg-picker-btn" type="button">SELECIONAR IMAGEM DE FUNDO (image_14e242.jpg)</button>
+      <input id="bg-file-input" type="file" accept="image/*" hidden />
+    </div>
+
+    <nav id="altar-menu" aria-label="Menu Principal">
+      <button class="menu-item active" data-index="0" data-action="start">START GAME</button>
+      <button class="menu-item" data-index="1" data-action="options">OPTIONS</button>
+      <button class="menu-item" data-index="2" data-action="achievements">CONQUISTAS</button>
+      <button class="menu-item" data-index="3" data-action="extras">EXTRAS</button>
+      <button class="menu-item" data-index="4" data-action="exit">EXIT</button>
+    </nav>
+  </div>
+
+  <!-- CAMADA DOS CONTROLES VIRTUAIS MK4 (OCULTA NA TELA TÍTULO, VISÍVEL DENTRO DO JOGO E NO EDITOR) -->
+  <div id="fps-hud">FPS: 60</div>
+  <div id="mk4-virtual-pad" aria-label="Controles Virtuais Mortal Kombat 4"></div>
+
+  <!-- EDITOR DE CONTROLES TOUCH COM GRID -->
+  <div id="touch-editor-overlay" role="dialog" aria-modal="true">
+    <div id="touch-grid-bg"></div>
+    <div id="touch-editor-toolbar">
+      <span class="te-title">EDITOR TOUCH MK4</span>
+      <label class="te-ctrl">
+        OPACIDADE (<span id="te-opacity-val">85%</span>)
+        <input type="range" id="te-opacity" min="20" max="100" value="85" />
+      </label>
+      <label class="te-ctrl">
+        TAMANHO (<span id="te-scale-val">100%</span>)
+        <input type="range" id="te-scale" min="65" max="145" value="100" />
+      </label>
+      <button class="te-btn" id="te-toggle-grid">GRADE: ON</button>
+      <button class="te-btn" id="te-reset-layout">PADRÃO MK4</button>
+      <button class="te-btn save" id="te-save-close">SALVAR LAYOUT</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONQUISTAS -->
+  <div id="achievements-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">MORTAL KOMBAT 4 — CONQUISTAS</div>
+        <button class="close-btn" data-close="achievements-modal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="ra-panel" style="background:rgba(20,16,12,0.92); border:1px solid rgba(231,197,130,0.28); border-radius:6px; padding:12px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <span style="font-family:'Cinzel',serif; color:var(--mk-gold); font-size:14px; font-weight:700; letter-spacing:1px;">RETROACHIEVEMENTS</span>
+            <span id="ra-status-badge" style="font-size:12px; color:#b8aa92;">Desconectado</span>
+          </div>
+          <div id="ra-login-form" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input id="ra-username" type="text" placeholder="Usuário RetroAchievements" style="flex:1; min-width:140px; padding:8px 10px; background:#0c0a08; border:1px solid rgba(231,197,130,0.35); color:#fff; border-radius:4px; font-size:13px;" />
+            <input id="ra-password" type="password" placeholder="Senha" style="flex:1; min-width:120px; padding:8px 10px; background:#0c0a08; border:1px solid rgba(231,197,130,0.35); color:#fff; border-radius:4px; font-size:13px;" />
+            <button class="action-btn primary" id="btn-ra-login" type="button">ENTRAR</button>
+          </div>
+          <div id="ra-logged-bar" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img id="ra-user-avatar" src="" alt="" style="width:36px; height:36px; border-radius:4px; border:1px solid rgba(231,197,130,0.55); object-fit:cover; display:none; background:#0c0a08;" />
+              <span id="ra-user-info" style="font-size:13px; color:#a9e674; font-weight:600;"></span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="action-btn" id="btn-ra-sync" type="button">SINCRONIZAR</button>
+              <button class="action-btn" id="btn-ra-logout" type="button">SAIR</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ach-summary-bar">
+          <div class="ach-stats">
+            <span id="ach-count-label">0 / 10 DESBLOQUEADAS</span>
+            <span id="ach-gs-label" style="color:#a9e674;">0 / 1000 G</span>
+          </div>
+          <div class="ach-progress-wrap">
+            <div class="ach-progress-fill" id="ach-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="ach-list" id="ach-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL OPTIONS -->
+  <div id="options-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">MORTAL KOMBAT 4 RECOMP</div>
+        <button class="close-btn" data-close="options-modal">✕</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="tab-video">VÍDEO</button>
+        <button class="tab-btn" data-tab="tab-audio">ÁUDIO</button>
+        <button class="tab-btn" data-tab="tab-input">CONTROLES</button>
+        <button class="tab-btn" data-tab="tab-system">SISTEMA</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="tab-video" class="tab-pane active">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Backend Gráfico</span>
+              <span class="setting-key">[video] renderer_backend</span>
+            </div>
+            <select id="cfg-renderer">
+              <option value="vulkan">Vulkan (Hardware)</option>
+              <option value="opengl">OpenGL 4.5</option>
+              <option value="software">Software (Precisão PS1)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Resolução Interna</span>
+              <span class="setting-key">[video] internal_scale</span>
+            </div>
+            <select id="cfg-scale">
+              <option value="1">1x (320×240 Nativo)</option>
+              <option value="2">2x (640×480)</option>
+              <option value="3">3x (960×720 HD)</option>
+              <option value="4" selected>4x (1280×960 Full HD)</option>
+              <option value="6">6x (1920×1440 2K)</option>
+              <option value="8">8x (2560×1920 4K)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Proporção de Tela (Widescreen)</span>
+              <span class="setting-key">[widescreen] aspect_ratio</span>
+            </div>
+            <select id="cfg-aspect">
+              <option value="20:9" selected>20:9 Ultrawide Mobile</option>
+              <option value="16:9">16:9 Widescreen</option>
+              <option value="21:9">21:9 Cinema</option>
+              <option value="4:3">4:3 Original PSX</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Correção Geométrica PGXP</span>
+              <span class="setting-key">[video] pgxp_cpu_mode</span>
+            </div>
+            <button class="toggle-btn on" id="cfg-pgxp" data-toggle="true">ATIVADO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Filtro Bilinear de Textura</span>
+              <span class="setting-key">[video] bilinear_filtering</span>
+            </div>
+            <button class="toggle-btn" id="cfg-bilinear" data-toggle="false">DESATIVADO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Sincronização Vertical (V-Sync)</span>
+              <span class="setting-key">[video] vsync</span>
+            </div>
+            <button class="toggle-btn on" id="cfg-vsync" data-toggle="true">ATIVADO</button>
+          </div>
+        </div>
+
+        <div id="tab-audio" class="tab-pane">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Volume Geral (<span id="vol-label">100%</span>)</span>
+              <span class="setting-key">[audio] master_volume</span>
+            </div>
+            <input type="range" id="cfg-volume" min="0" max="100" value="100" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Silenciar Áudio do Host</span>
+              <span class="setting-key">[audio] host_mute</span>
+            </div>
+            <button class="toggle-btn" id="cfg-mute" data-toggle="false">DESATIVADO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Interpolação Gaussiana SPU</span>
+              <span class="setting-key">[audio] spu_gaussian_interp</span>
+            </div>
+            <button class="toggle-btn on" id="cfg-spu-interp" data-toggle="true">ATIVADO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Velocidade Leitura CD / XA</span>
+              <span class="setting-key">[audio] cd_speed</span>
+            </div>
+            <select id="cfg-cd-speed">
+              <option value="1">1x (Original PSX)</option>
+              <option value="2" selected>2x (Fast Load)</option>
+              <option value="4">4x (Turbo)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tab-input" class="tab-pane">
+          <!-- CONTROLES TOUCH COM GRID -->
+          <div class="setting-row" style="border-color: rgba(255, 115, 0, 0.45); background: rgba(42, 24, 14, 0.65);">
+            <div class="setting-info">
+              <span class="setting-label">Controles Virtuais na Tela (Somente no Jogo)</span>
+              <span class="setting-key">[touch] virtual_pad_enabled</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="action-btn primary" id="btn-open-touch-editor">CONFIGURAR GRID / BOTÕES</button>
+              <button class="toggle-btn on" id="cfg-touch-enabled" data-toggle="true">ATIVADO</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Opacidade dos Botões Virtuais (<span id="touch-op-label">85%</span>)</span>
+              <span class="setting-key">[touch] button_opacity</span>
+            </div>
+            <input type="range" id="cfg-touch-opacity" min="20" max="100" value="85" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Tamanho dos Botões Virtuais (<span id="touch-sz-label">100%</span>)</span>
+              <span class="setting-key">[touch] button_scale</span>
+            </div>
+            <input type="range" id="cfg-touch-scale" min="65" max="145" value="100" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Tipo de Controle Porta 1</span>
+              <span class="setting-key">[input] port1_type</span>
+            </div>
+            <select id="cfg-pad-type">
+              <option value="dualshock" selected>DualShock (Analógico + Vibração)</option>
+              <option value="digital">Digital Pad (SCPH-1080)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Zona Morta Analógica (<span id="dz-label">15%</span>)</span>
+              <span class="setting-key">[input] analog_deadzone</span>
+            </div>
+            <input type="range" id="cfg-deadzone" min="0" max="45" value="15" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Vibração / Force Feedback</span>
+              <span class="setting-key">[input] rumble_enabled</span>
+            </div>
+            <button class="toggle-btn on" id="cfg-rumble" data-toggle="true">ATIVADO</button>
+          </div>
+
+          <div class="bind-grid" id="bind-grid"></div>
+        </div>
+
+        <div id="tab-system" class="tab-pane">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Modo BIOS</span>
+              <span class="setting-key">[runtime] bios_mode</span>
+            </div>
+            <select id="cfg-bios-mode">
+              <option value="openbios" selected>OpenBIOS Integrado (HLE)</option>
+              <option value="retail">Retail BIOS (SCPH1001.BIN)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Caminho da BIOS</span>
+              <span class="setting-key">[runtime] bios_path</span>
+            </div>
+            <input type="text" id="cfg-bios-path" value="bios/SCPH1001.BIN" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">PSX Rewind (Voltar no Tempo)</span>
+              <span class="setting-key">[runtime] psx_rewind</span>
+            </div>
+            <button class="toggle-btn" id="cfg-rewind" data-toggle="false">DESATIVADO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Pular Logo / Intro BIOS</span>
+              <span class="setting-key">[runtime] skip_startup_intro</span>
+            </div>
+            <button class="toggle-btn on" id="cfg-skip-intro" data-toggle="true">ATIVADO</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div style="display:flex; gap:8px;">
+          <button class="action-btn" id="btn-reset">RESTAURAR PADRÕES</button>
+        </div>
+        <button class="action-btn primary" id="btn-save-settings">SALVAR E APLICAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXTRAS -->
+  <div id="extras-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:620px;">
+      <div class="modal-header">
+        <div class="modal-title">EXTRAS & KOMBAT KODES</div>
+        <button class="close-btn" data-close="extras-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Contador de FPS na Tela</span>
+            <span class="setting-key">Exibe taxa de quadros no canto superior esquerdo</span>
+          </div>
+          <button class="toggle-btn" id="btn-toggle-fps" data-toggle="false">DESATIVADO</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Desbloquear Goro, Meat & Noob Saibot</span>
+            <span class="setting-key">[cheats] unlock_secret_fighters</span>
+          </div>
+          <button class="toggle-btn on" id="btn-unlock-chars" data-toggle="true">ATIVADO</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Kombat Kodes Clássicos (Tela VS)</span>
+            <span class="setting-key">111-111 (Free Weapon) · 303-303 (Big Head) · 020-020 (No Rain)</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Trocar Imagem de Fundo</span>
+            <span class="setting-key">Substitui a imagem local salva no navegador</span>
+          </div>
+          <button class="action-btn" id="btn-change-bg">ESCOLHER ARQUIVO</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button class="action-btn primary" data-close="extras-modal">VOLTAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXIT -->
+  <div id="exit-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">ENCERRAR JOGO</div>
+        <button class="close-btn" data-close="exit-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:16px; color:#e6d5b8; line-height:1.5;">
+          Deseja sair de <strong>Mortal Kombat 4 Recomp</strong> e fechar o aplicativo?
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button class="action-btn" data-close="exit-modal">CANCELAR</button>
+        <button class="action-btn primary" id="btn-confirm-exit">SAIR AGORA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP DE CONQUISTA ESTILO XBOX 360 COM TROFÉU 3D VOLUMÉTRICO -->
+  <div id="xbox360-toast" role="status" aria-live="polite">
+    <div class="xb-orb">
+      <canvas id="xb-trophy-3d-canvas" width="92" height="92"></canvas>
+    </div>
+    <div class="xb-text-col">
+      <div class="xb-header-line" id="xb-popup-header">Conquista Desbloqueada — 50G</div>
+      <div class="xb-ach-name" id="xb-popup-title">FINISH HIM!</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="fade-curtain">
+    <div id="fade-msg">CARREGANDO MORTAL KOMBAT 4...</div>
+    <button id="btn-exit-gameplay-sim" type="button">VOLTAR AO MENU TÍTULO</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. CONTROLES VIRTUAIS MORTAL KOMBAT 4 + EDITOR COM GRID
+    // (Ocultos na Tela Título; visíveis apenas durante o jogo ou no Editor)
+    // =========================================================================
+    const MK4_ICONS = {
+      // Soco Alto (HP) - Punho flamejante dourado
+      hp: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 11V7.5C7 6.67 7.67 6 8.5 6C9.33 6 10 6.67 10 7.5V10M10 9.5V6.5C10 5.67 10.67 5 11.5 5C12.33 5 13 5.67 13 6.5V9.5M13 9.5V7C13 6.17 13.67 5.5 14.5 5.5C15.33 5.5 16 6.17 16 7V10M16 10V8.5C16 7.67 16.67 7 17.5 7C18.33 7 19 7.67 19 8.5V13.5C19 16.8 16.3 19.5 13 19.5H10.5C7.8 19.5 5.5 17.5 5.1 14.8L4.5 11.5C4.3 10.5 5.1 9.6 6.1 9.6C6.7 9.6 7.3 10 7.5 10.6L8 12" stroke="#ffd878" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 3L10.5 1.5M14 2.5L15 1" stroke="#ff6a00" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+      // Soco Baixo (LP) - Punho direto
+      lp: `<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="7" width="12" height="9" rx="3" stroke="#e7c582" stroke-width="1.8"/><path d="M9 7V11M12 7V11M15 7V11M8 16L9.5 20H14.5L16 16" stroke="#e7c582" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+      // Chute Alto (HK) - Chute alto diagonal com rastro de fogo
+      hk: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 18L11 12L17 5L20 7.5L14 15L8 20L5 18Z" fill="rgba(255,106,0,0.25)" stroke="#ffd878" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4C16.5 3.5 19.5 4.5 21 7" stroke="#ff6a00" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      // Chute Baixo (LK) - Rasteira / chute baixo
+      lk: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 13H14L19 15.5L17.5 18.5L12 17H4V13Z" fill="rgba(231,197,130,0.18)" stroke="#e7c582" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 20H20" stroke="#ff6a00" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+      // Defesa (BLK) - Escudo rúnico MK4
+      blk: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L19 6V11.5C19 16.2 16 20.1 12 21.5C8 20.1 5 16.2 5 11.5V6L12 3Z" fill="rgba(255,90,0,0.22)" stroke="#ffd878" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7V16M8.5 11.5H15.5" stroke="#ff7b00" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+      // Correr (RUN) - Chama veloz / botas
+      run: `<svg viewBox="0 0 24 24" fill="none"><path d="M13 3L6 14H12L11 21L18 10H12L13 3Z" fill="rgba(255,120,0,0.3)" stroke="#ffd878" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+      // Arma / Sidestep (WPN) - Espada / Machado MK4
+      wpn: `<svg viewBox="0 0 24 24" fill="none"><path d="M18.5 3.5L20.5 5.5L9.5 16.5L7.5 14.5L18.5 3.5Z" fill="rgba(255,216,120,0.28)" stroke="#ffd878" stroke-width="1.7"/><path d="M6 13L11 18M4.5 19.5L8 16" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round"/></svg>`
+    };
+
+    const DEFAULT_TOUCH_LAYOUT = [
+      { id: 'dpad',   type: 'dpad', label: '',    code: 'DPAD',  x: 15, y: 68, baseSize: 146 },
+      { id: 'btn_hp', type: 'btn',  label: 'HP',  code: 'TRIANGLE', icon: 'hp',  x: 80, y: 44, baseSize: 64 },
+      { id: 'btn_hk', type: 'btn',  label: 'HK',  code: 'CIRCLE',   icon: 'hk',  x: 90, y: 58, baseSize: 64 },
+      { id: 'btn_lp', type: 'btn',  label: 'LP',  code: 'SQUARE',   icon: 'lp',  x: 70, y: 60, baseSize: 64 },
+      { id: 'btn_lk', type: 'btn',  label: 'LK',  code: 'CROSS',    icon: 'lk',  x: 80, y: 76, baseSize: 64 },
+      { id: 'btn_blk',type: 'btn',  label: 'BLK', code: 'R1',       icon: 'blk', x: 67, y: 82, baseSize: 58 },
+      { id: 'btn_run',type: 'btn',  label: 'RUN', code: 'L1',       icon: 'run', x: 91, y: 80, baseSize: 58 },
+      { id: 'btn_wpn',type: 'btn',  label: 'WPN', code: 'R2',       icon: 'wpn', x: 91, y: 36, baseSize: 54 },
+      { id: 'btn_sel',type: 'pill', label: 'COIN',code: 'SELECT',   x: 43, y: 91, baseW: 68, baseH: 28 },
+      { id: 'btn_sta',type: 'pill', label: 'START',code:'START',    x: 57, y: 91, baseW: 68, baseH: 28 }
+    ];
+
+    let isInGameplay = false;
+    let isTouchEditorOpen = false;
+    let selectedTouchNodeId = null;
+    let gridSnapEnabled = true;
+
+    const vpadContainer = document.getElementById('mk4-virtual-pad');
+
+    function updateVirtualPadVisibility() {
+      const shouldShow = (isInGameplay && state.touch_enabled) || isTouchEditorOpen;
+      vpadContainer.classList.toggle('visible', shouldShow);
+      vpadContainer.style.opacity = (state.touch_opacity / 100).toFixed(2);
+    }
+
+    function sendVirtualInput(code, pressed) {
+      if (isTouchEditorOpen) return;
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.onTouchButton === 'function') {
+        window.PSXRecompBridge.onTouchButton(code, pressed);
+      }
+    }
+
+    function renderVirtualPad() {
+      vpadContainer.innerHTML = '';
+      const scaleMult = state.touch_scale / 100;
+
+      state.touch_layout.forEach(item => {
+        const node = document.createElement('div');
+        node.className = 'vpad-node' + (isTouchEditorOpen ? ' editing' : '') + (selectedTouchNodeId === item.id ? ' selected' : '');
+        node.dataset.id = item.id;
+        node.style.left = item.x + '%';
+        node.style.top = item.y + '%';
+
+        if (item.type === 'dpad') {
+          const sz = Math.round(item.baseSize * scaleMult);
+          node.style.width = sz + 'px';
+          node.style.height = sz + 'px';
+          node.innerHTML = `
+            <div class="mk4-dpad-base">
+              <div class="mk4-dpad-cross">
+                <div class="mk4-dpad-arm-v"></div>
+                <div class="mk4-dpad-arm-h"></div>
+                <div class="mk4-dpad-center"></div>
+              </div>
+            </div>
+          `;
+        } else if (item.type === 'pill') {
+          node.style.width = Math.round(item.baseW * scaleMult) + 'px';
+          node.style.height = Math.round(item.baseH * scaleMult) + 'px';
+          node.innerHTML = `<div class="mk4-vpill">${item.label}</div>`;
+        } else {
+          const sz = Math.round(item.baseSize * scaleMult);
+          node.style.width = sz + 'px';
+          node.style.height = sz + 'px';
+          node.innerHTML = `
+            <div class="mk4-vbtn">
+              <span class="mk4-vbtn-tag" style="font-size:16px; margin-top:0;">${item.label}</span>
+            </div>
+          `;
+        }
+
+        // Eventos durante o jogo vs modo edição com grid
+        if (isTouchEditorOpen) {
+          attachDragToGrid(node, item);
+        } else if (item.type === 'dpad') {
+          let activeDirs = { up: false, down: false, left: false, right: false };
+          const updateDpad = (e) => {
+            const rect = node.getBoundingClientRect();
+            const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+            const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+            const next = {
+              up: dy < -0.25,
+              down: dy > 0.25,
+              left: dx < -0.25,
+              right: dx > 0.25
+            };
+            if (next.up !== activeDirs.up) sendVirtualInput('DPAD_UP', next.up);
+            if (next.down !== activeDirs.down) sendVirtualInput('DPAD_DOWN', next.down);
+            if (next.left !== activeDirs.left) sendVirtualInput('DPAD_LEFT', next.left);
+            if (next.right !== activeDirs.right) sendVirtualInput('DPAD_RIGHT', next.right);
+            activeDirs = next;
+          };
+          const releaseDpad = () => {
+            if (activeDirs.up) sendVirtualInput('DPAD_UP', false);
+            if (activeDirs.down) sendVirtualInput('DPAD_DOWN', false);
+            if (activeDirs.left) sendVirtualInput('DPAD_LEFT', false);
+            if (activeDirs.right) sendVirtualInput('DPAD_RIGHT', false);
+            activeDirs = { up: false, down: false, left: false, right: false };
+          };
+          node.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { node.setPointerCapture(e.pointerId); } catch (_) {}
+            updateDpad(e);
+          });
+          node.addEventListener('pointermove', (e) => {
+            if (e.buttons || e.pointerType === 'touch') updateDpad(e);
+          });
+          node.addEventListener('pointerup', releaseDpad);
+          node.addEventListener('pointercancel', releaseDpad);
+        } else {
+          const visual = node.firstElementChild;
+          node.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (visual) visual.classList.add('pressed');
+            sendVirtualInput(item.code, true);
+          });
+          const release = () => {
+            if (visual) visual.classList.remove('pressed');
+            sendVirtualInput(item.code, false);
+          };
+          node.addEventListener('pointerup', release);
+          node.addEventListener('pointercancel', release);
+          node.addEventListener('pointerleave', release);
+        }
+
+        vpadContainer.appendChild(node);
+      });
+
+      updateVirtualPadVisibility();
+    }
+
+    function attachDragToGrid(node, item) {
+      let dragging = false;
+      let startX = 0, startY = 0, origLeftPx = 0, origTopPx = 0;
+
+      node.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectedTouchNodeId = item.id;
+        document.querySelectorAll('.vpad-node').forEach(n => n.classList.toggle('selected', n.dataset.id === item.id));
+
+        dragging = true;
+        node.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeftPx = (item.x / 100) * window.innerWidth;
+        origTopPx = (item.y / 100) * window.innerHeight;
+      });
+
+      node.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        let nextX = origLeftPx + (e.clientX - startX);
+        let nextY = origTopPx + (e.clientY - startY);
+
+        // Snap na grade de 24px quando o grid estiver ativo
+        if (gridSnapEnabled) {
+          const step = 24;
+          nextX = Math.round(nextX / step) * step;
+          nextY = Math.round(nextY / step) * step;
+        }
+
+        nextX = Math.max(24, Math.min(window.innerWidth - 24, nextX));
+        nextY = Math.max(24, Math.min(window.innerHeight - 24, nextY));
+
+        item.x = Number(((nextX / window.innerWidth) * 100).toFixed(2));
+        item.y = Number(((nextY / window.innerHeight) * 100).toFixed(2));
+        node.style.left = item.x + '%';
+        node.style.top = item.y + '%';
+      });
+
+      node.addEventListener('pointerup', (e) => {
+        if (dragging) {
+          dragging = false;
+          try { node.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+    }
+
+    // Controles do Editor Touch
+    const touchEditorOverlay = document.getElementById('touch-editor-overlay');
+    const teOpacitySlider = document.getElementById('te-opacity');
+    const teScaleSlider = document.getElementById('te-scale');
+
+    document.getElementById('btn-open-touch-editor').addEventListener('click', () => {
+      isTouchEditorOpen = true;
+      teOpacitySlider.value = state.touch_opacity;
+      document.getElementById('te-opacity-val').textContent = state.touch_opacity + '%';
+      teScaleSlider.value = state.touch_scale;
+      document.getElementById('te-scale-val').textContent = state.touch_scale + '%';
+      touchEditorOverlay.classList.add('open');
+      renderVirtualPad();
+    });
+
+    teOpacitySlider.addEventListener('input', (e) => {
+      state.touch_opacity = Number(e.target.value);
+      document.getElementById('te-opacity-val').textContent = state.touch_opacity + '%';
+      document.getElementById('cfg-touch-opacity').value = state.touch_opacity;
+      document.getElementById('touch-op-label').textContent = state.touch_opacity + '%';
+      updateVirtualPadVisibility();
+    });
+
+    teScaleSlider.addEventListener('input', (e) => {
+      state.touch_scale = Number(e.target.value);
+      document.getElementById('te-scale-val').textContent = state.touch_scale + '%';
+      document.getElementById('cfg-touch-scale').value = state.touch_scale;
+      document.getElementById('touch-sz-label').textContent = state.touch_scale + '%';
+      renderVirtualPad();
+    });
+
+    document.getElementById('te-toggle-grid').addEventListener('click', (e) => {
+      gridSnapEnabled = !gridSnapEnabled;
+      document.getElementById('touch-grid-bg').classList.toggle('hidden-grid', !gridSnapEnabled);
+      e.target.textContent = gridSnapEnabled ? 'GRADE: ON' : 'GRADE: OFF';
+    });
+
+    document.getElementById('te-reset-layout').addEventListener('click', () => {
+      state.touch_layout = JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+      state.touch_opacity = 85;
+      state.touch_scale = 100;
+      teOpacitySlider.value = 85;
+      teScaleSlider.value = 100;
+      document.getElementById('te-opacity-val').textContent = '85%';
+      document.getElementById('te-scale-val').textContent = '100%';
+      syncUIFromState();
+      renderVirtualPad();
+      showToast('Layout padrão MK4 restaurado!');
+    });
+
+    document.getElementById('te-save-close').addEventListener('click', () => {
+      isTouchEditorOpen = false;
+      touchEditorOverlay.classList.remove('open');
+      try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+      renderVirtualPad();
+      showToast('Layout Touch MK4 salvo! Aparecerá apenas durante o jogo.');
+    });
+
+    // API pública para o C++/WebView alternar entre Tela Título e Gameplay
+    window.setGameplayActive = function(active) {
+      isInGameplay = Boolean(active);
+      renderVirtualPad();
+    };
+
+    // =========================================================================
+    // MOTOR LEVE DE TROFÉU 3D VOLUMÉTRICO (LATHE + ALÇAS 3D + SHADING METÁLICO)
+    // =========================================================================
+    const Trophy3DEngine = (() => {
+      const latheProfile = [
+        { y: -0.92, r: 0.56, mat: 'goldRim' },
+        { y: -0.88, r: 0.58, mat: 'goldRim' },
+        { y: -0.83, r: 0.52, mat: 'gold' },
+        { y: -0.52, r: 0.47, mat: 'gold' },
+        { y: -0.22, r: 0.34, mat: 'gold' },
+        { y: -0.02, r: 0.16, mat: 'gold' },
+        { y:  0.08, r: 0.10, mat: 'gold' },
+        { y:  0.22, r: 0.15, mat: 'goldRim' },
+        { y:  0.34, r: 0.09, mat: 'gold' },
+        { y:  0.48, r: 0.24, mat: 'gold' },
+        { y:  0.56, r: 0.30, mat: 'goldRim' },
+        { y:  0.58, r: 0.34, mat: 'pedestal' },
+        { y:  0.88, r: 0.38, mat: 'pedestal' },
+        { y:  0.92, r: 0.34, mat: 'pedestal' }
+      ];
+
+      const SEGMENTS = 20;
+      const faces = [];
+
+      for (let i = 0; i < latheProfile.length - 1; i++) {
+        const p0 = latheProfile[i];
+        const p1 = latheProfile[i + 1];
+        for (let s = 0; s < SEGMENTS; s++) {
+          const a0 = (s / SEGMENTS) * Math.PI * 2;
+          const a1 = ((s + 1) / SEGMENTS) * Math.PI * 2;
+          faces.push({
+            mat: p0.mat,
+            pts: [
+              [Math.cos(a0) * p0.r, p0.y, Math.sin(a0) * p0.r],
+              [Math.cos(a1) * p0.r, p0.y, Math.sin(a1) * p0.r],
+              [Math.cos(a1) * p1.r, p1.y, Math.sin(a1) * p1.r],
+              [Math.cos(a0) * p1.r, p1.y, Math.sin(a0) * p1.r]
+            ]
+          });
+        }
+      }
+
+      for (let s = 0; s < SEGMENTS; s++) {
+        const a0 = (s / SEGMENTS) * Math.PI * 2;
+        const a1 = ((s + 1) / SEGMENTS) * Math.PI * 2;
+        faces.push({
+          mat: 'cupInner',
+          pts: [
+            [0, -0.78, 0],
+            [Math.cos(a1) * 0.50, -0.89, Math.sin(a1) * 0.50],
+            [Math.cos(a0) * 0.50, -0.89, Math.sin(a0) * 0.50]
+          ]
+        });
+      }
+
+      [-1, 1].forEach(side => {
+        const handlePts = [
+          { x: 0.48 * side, y: -0.74 },
+          { x: 0.78 * side, y: -0.72 },
+          { x: 0.84 * side, y: -0.50 },
+          { x: 0.72 * side, y: -0.26 },
+          { x: 0.36 * side, y: -0.14 }
+        ];
+        const thick = 0.055;
+        for (let h = 0; h < handlePts.length - 1; h++) {
+          const A = handlePts[h];
+          const B = handlePts[h + 1];
+          const dx = B.x - A.x;
+          const dy = B.y - A.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = (-dy / len) * thick;
+          const ny = (dx / len) * thick;
+
+          const pA1 = [A.x - nx, A.y - ny, -thick];
+          const pA2 = [A.x + nx, A.y + ny, -thick];
+          const pA3 = [A.x + nx, A.y + ny,  thick];
+          const pA4 = [A.x - nx, A.y - ny,  thick];
+
+          const pB1 = [B.x - nx, B.y - ny, -thick];
+          const pB2 = [B.x + nx, B.y + ny, -thick];
+          const pB3 = [B.x + nx, B.y + ny,  thick];
+          const pB4 = [B.x - nx, B.y - ny,  thick];
+
+          faces.push({ mat: 'goldRim', pts: [pA4, pA3, pB3, pB4] });
+          faces.push({ mat: 'goldRim', pts: [pA2, pA1, pB1, pB2] });
+          faces.push({ mat: 'gold',    pts: [pA3, pA2, pB2, pB3] });
+          faces.push({ mat: 'gold',    pts: [pA1, pA4, pB4, pB1] });
+        }
+      });
+
+      faces.push({
+        mat: 'plaque',
+        pts: [
+          [-0.20, 0.65, 0.37],
+          [ 0.20, 0.65, 0.37],
+          [ 0.21, 0.81, 0.39],
+          [-0.21, 0.81, 0.39]
+        ]
+      });
+
+      function rotatePoint(p, angleY, tiltX) {
+        const cosY = Math.cos(angleY);
+        const sinY = Math.sin(angleY);
+        const x1 = p[0] * cosY - p[2] * sinY;
+        const z1 = p[0] * sinY + p[2] * cosY;
+        const y1 = p[1];
+
+        const cosX = Math.cos(tiltX);
+        const sinX = Math.sin(tiltX);
+        const y2 = y1 * cosX - z1 * sinX;
+        const z2 = y1 * sinX + z1 * cosX;
+
+        return [x1, y2, z2];
+      }
+
+      function computeNormal(a, b, c) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy;
+        const ny = uz * vx - ux * vz;
+        const nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        return [nx / len, ny / len, nz / len];
+      }
+
+      function shadeColor(mat, n, isUnlocked) {
+        const lx = -0.45, ly = -0.55, lz = 0.70;
+        const lLen = Math.hypot(lx, ly, lz);
+        const diff = Math.max(0, (n[0] * lx + n[1] * ly + n[2] * lz) / lLen);
+        const spec = Math.pow(diff, 7);
+
+        if (!isUnlocked) {
+          const base = Math.round(55 + diff * 85 + spec * 45);
+          return `rgb(${base}, ${Math.round(base * 0.96)}, ${Math.round(base * 0.9)})`;
+        }
+
+        if (mat === 'pedestal') {
+          const v = Math.round(24 + diff * 36 + spec * 28);
+          return `rgb(${v + 8}, ${v + 4}, ${v})`;
+        }
+        if (mat === 'cupInner') {
+          const v = Math.round(90 + diff * 60);
+          return `rgb(${v + 45}, ${Math.round(v * 0.75)}, 10)`;
+        }
+        if (mat === 'plaque') {
+          const r = Math.min(255, Math.round(215 + diff * 40));
+          const g = Math.min(255, Math.round(170 + diff * 75));
+          const b = Math.min(255, Math.round(45 + spec * 160));
+          return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        const boost = mat === 'goldRim' ? 18 : 0;
+        const r = Math.min(255, Math.round(145 + diff * 105 + spec * 55 + boost));
+        const g = Math.min(255, Math.round(95 + diff * 115 + spec * 70 + boost));
+        const b = Math.min(255, Math.round(14 + diff * 45 + spec * 165));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function renderToCanvas(canvas, angleY, isUnlocked = true) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const fov = 3.2;
+        const scale = Math.min(w, h) * 0.44;
+        const tiltX = 0.24;
+
+        const projectedFaces = [];
+
+        for (let i = 0; i < faces.length; i++) {
+          const f = faces[i];
+          const rotPts = f.pts.map(p => rotatePoint(p, angleY, tiltX));
+          const normal = computeNormal(rotPts[0], rotPts[1], rotPts[2]);
+
+          if (normal[2] < -0.15 && f.mat !== 'cupInner') continue;
+
+          let avgZ = 0;
+          const screenPts = rotPts.map(rp => {
+            avgZ += rp[2];
+            const persp = fov / (fov - rp[2]);
+            return [
+              w * 0.5 + rp[0] * scale * persp,
+              h * 0.52 + rp[1] * scale * persp
+            ];
+          });
+          avgZ /= rotPts.length;
+
+          projectedFaces.push({
+            avgZ,
+            screenPts,
+            color: shadeColor(f.mat, normal, isUnlocked)
+          });
+        }
+
+        projectedFaces.sort((a, b) => a.avgZ - b.avgZ);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.90, scale * 0.42, scale * 0.11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fill();
+        ctx.restore();
+
+        for (let i = 0; i < projectedFaces.length; i++) {
+          const pf = projectedFaces[i];
+          ctx.beginPath();
+          ctx.moveTo(pf.screenPts[0][0], pf.screenPts[0][1]);
+          for (let j = 1; j < pf.screenPts.length; j++) {
+            ctx.lineTo(pf.screenPts[j][0], pf.screenPts[j][1]);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pf.color;
+          ctx.fill();
+          ctx.strokeStyle = pf.color;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+
+      return { renderToCanvas };
+    })();
+
+    const xbCanvas = document.getElementById('xb-trophy-3d-canvas');
+    let xbSpinActive = false;
+    let xbAngle = 0;
+    let xbLastTs = 0;
+
+    function animateXbox3DTrophy(ts) {
+      if (!xbSpinActive) return;
+      if (!xbLastTs) xbLastTs = ts;
+      const dt = (ts - xbLastTs) / 1000;
+      xbLastTs = ts;
+      xbAngle += dt * 3.4;
+      Trophy3DEngine.renderToCanvas(xbCanvas, xbAngle, true);
+      requestAnimationFrame(animateXbox3DTrophy);
+    }
+
+    function startXbox3DSpin() {
+      if (xbSpinActive) return;
+      xbSpinActive = true;
+      xbLastTs = 0;
+      requestAnimationFrame(animateXbox3DTrophy);
+    }
+
+    function stopXbox3DSpin() {
+      xbSpinActive = false;
+    }
+
+    // --- 1. CARREGAMENTO DA IMAGEM DE FUNDO ---
+    const bgImg = document.getElementById('bg-img');
+    const bgOverlay = document.getElementById('bg-picker-overlay');
+    const bgFileInput = document.getElementById('bg-file-input');
+    const BG_STORAGE_KEY = 'mk4_bg_dataurl_v1';
+
+    const fallbackList = ['./image_14e242.jpg', './image_0ae8e6.jpg', './mk4_bg.jpg'];
+    let fallbackIdx = 0;
+
+    const savedBg = localStorage.getItem(BG_STORAGE_KEY);
+    if (savedBg) bgImg.src = savedBg;
+
+    bgImg.addEventListener('error', () => {
+      if (fallbackIdx < fallbackList.length - 1) {
+        fallbackIdx++;
+        bgImg.src = fallbackList[fallbackIdx];
+      } else {
+        bgOverlay.style.display = 'flex';
+      }
+    });
+
+    bgImg.addEventListener('load', () => {
+      bgOverlay.style.display = 'none';
+    });
+
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        bgImg.src = dataUrl;
+        try { localStorage.setItem(BG_STORAGE_KEY, dataUrl); } catch (_) {}
+        showToast('Imagem de fundo aplicada!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('bg-picker-btn').addEventListener('click', () => bgFileInput.click());
+    document.getElementById('btn-change-bg').addEventListener('click', () => bgFileInput.click());
+    bgFileInput.addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // --- 2. EFEITOS SONOROS + SOM XBOX 360 ---
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    const IS_GAMEPLAY_OVERLAY = new URLSearchParams(window.location.search).get('gameplay') === '1';
+    if (IS_GAMEPLAY_OVERLAY) {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+      const ts = document.getElementById('title-screen');
+      if (ts) ts.style.display = 'none';
+      const fc = document.getElementById('fade-curtain');
+      if (fc) fc.style.display = 'none';
+      window.addEventListener('load', () => {
+        window.setGameplayActive(true);
+        const hud = document.getElementById('fps-hud');
+        if (hud) hud.style.display = state.show_fps ? 'block' : 'none';
+      });
+    } else {
+      const hud = document.getElementById('fps-hud');
+      if (hud) hud.style.display = 'none';
+    }
+
+    const clickTemplate = new Audio('click.wav');
+    clickTemplate.preload = 'auto';
+    const startAudio = new Audio('start_game.wav');
+    startAudio.preload = 'auto';
+    const bgmAudio = new Audio('theme.mp3');
+    bgmAudio.loop = true;
+    bgmAudio.preload = 'auto';
+
+    function updateBgmState() {
+      try {
+        if (state.host_mute || IS_GAMEPLAY_OVERLAY) {
+          bgmAudio.volume = 0;
+        } else {
+          bgmAudio.volume = Math.max(0, Math.min(1, ((state.master_volume ?? 100) / 100) * 0.75));
+        }
+      } catch (_) {}
+    }
+
+    function tryStartBgm() {
+      if (IS_GAMEPLAY_OVERLAY) return;
+      updateBgmState();
+      if (bgmAudio.paused) {
+        const p = bgmAudio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    }
+
+    if (!IS_GAMEPLAY_OVERLAY) {
+      window.addEventListener('load', tryStartBgm);
+      window.addEventListener('pointerdown', tryStartBgm, { once: true });
+      window.addEventListener('keydown', tryStartBgm, { once: true });
+    }
+    window.pauseTitleBgm = () => { try { bgmAudio.pause(); } catch (_) {} };
+    window.resumeTitleBgm = () => { tryStartBgm(); };
+
+    function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.08) {
+      if (state.host_mute || IS_GAMEPLAY_OVERLAY) return;
+      try {
+        const sfx = clickTemplate.cloneNode(true);
+        sfx.volume = Math.max(0, Math.min(1, (state.master_volume || 100) / 100));
+        sfx.currentTime = 0;
+        const p = sfx.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+
+    const achAudio = new Audio('achievement.wav');
+    achAudio.preload = 'auto';
+
+    function playXbox360Sound() {
+      if (state.host_mute) return;
+      try {
+        const sfx = achAudio.cloneNode(true);
+        sfx.volume = Math.max(0, Math.min(1, (state.master_volume || 100) / 100));
+        sfx.currentTime = 0;
+        const p = sfx.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+
+    // --- 3. SISTEMA DE CONQUISTAS & POPUP XBOX 360 ---
+    const ACHIEVEMENTS_DB = [
+      { id: 'first_blood', title: 'FIRST BLOOD', desc: 'Vença sua primeira luta no modo Arcade.', gs: 50 },
+      { id: 'finish_him', title: 'FINISH HIM!', desc: 'Execute seu primeiro Fatality em Mortal Kombat 4.', gs: 100 },
+      { id: 'flawless_victory', title: 'FLAWLESS VICTORY', desc: 'Vença um round inteiro sem sofrer nenhum dano.', gs: 100 },
+      { id: 'weapon_master', title: 'MESTRE DAS ARMAS', desc: 'Saque sua arma especial e acerte 5 golpes seguidos.', gs: 75 },
+      { id: 'shinnok_fallen', title: 'DEUS CAÍDO', desc: 'Derrote Shinnok no topo da torre e salve Earthrealm.', gs: 150 },
+      { id: 'goro_lives', title: 'A FÚRIA DE GORO', desc: 'Derrote o sub-chefe Goro sem usar continues.', gs: 125 },
+      { id: 'ice_clone', title: 'SANGUE FRIO', desc: 'Congele o oponente com Sub-Zero e finalize com combo.', gs: 75 },
+      { id: 'get_over_here', title: 'GET OVER HERE!', desc: 'Acerte o arpão de Scorpion 10 vezes em partidas.', gs: 75 },
+      { id: 'kombat_koder', title: 'DECIFRADOR DE RUNAS', desc: 'Ative um Kombat Kode secreto na tela de carregamento VS.', gs: 100 },
+      { id: 'elder_god', title: 'ELDER GOD RECOMP', desc: 'Desbloqueie todas as conquistas de Mortal Kombat 4.', gs: 150 }
+    ];
+
+    const ACH_STORAGE_KEY = 'mk4_achievements_unlocked_v1';
+    let unlockedMap = {};
+    try {
+      const raw = localStorage.getItem(ACH_STORAGE_KEY);
+      if (raw) unlockedMap = JSON.parse(raw);
+    } catch (_) {}
+
+    function saveAchievements() {
+      try { localStorage.setItem(ACH_STORAGE_KEY, JSON.stringify(unlockedMap)); } catch (_) {}
+    }
+
+    const popupQueue = [];
+    let popupBusy = false;
+
+    function enqueueXbox360Popup(title, gs = 50) {
+      popupQueue.push({ title, gs });
+      processPopupQueue();
+    }
+
+    function processPopupQueue() {
+      if (popupBusy || popupQueue.length === 0) return;
+      popupBusy = true;
+      const item = popupQueue.shift();
+
+      const toastEl = document.getElementById('xbox360-toast');
+      document.getElementById('xb-popup-header').textContent = `Conquista Desbloqueada — ${item.gs}G`;
+      document.getElementById('xb-popup-title').textContent = item.title;
+
+      startXbox3DSpin();
+      playXbox360Sound();
+      toastEl.classList.add('show');
+
+      setTimeout(() => {
+        toastEl.classList.remove('show');
+        setTimeout(() => {
+          stopXbox3DSpin();
+          popupBusy = false;
+          processPopupQueue();
+        }, 420);
+      }, 3900);
+    }
+
+    window.unlockAchievement = function(idOrTitle, customGs = 50) {
+      const found = ACHIEVEMENTS_DB.find(a => a.id === idOrTitle || a.title.toLowerCase() === String(idOrTitle).toLowerCase());
+      if (found) {
+        if (!unlockedMap[found.id]) {
+          unlockedMap[found.id] = Date.now();
+          saveAchievements();
+          renderAchievementsModal();
+          enqueueXbox360Popup(found.title, found.gs);
+
+          const regularCount = ACHIEVEMENTS_DB.filter(a => a.id !== 'elder_god' && unlockedMap[a.id]).length;
+          if (regularCount === ACHIEVEMENTS_DB.length - 1 && !unlockedMap['elder_god']) {
+            unlockedMap['elder_god'] = Date.now();
+            saveAchievements();
+            renderAchievementsModal();
+            enqueueXbox360Popup('ELDER GOD RECOMP', 150);
+          }
+        } else {
+          enqueueXbox360Popup(found.title, found.gs);
+        }
+      } else {
+        enqueueXbox360Popup(String(idOrTitle).toUpperCase(), customGs);
+      }
+    };
+
+    let raAchievements = null;
+    let raUnlocksSet = new Set();
+
+    function syncRaPanelUI() {
+      const loginForm = document.getElementById('ra-login-form');
+      const loggedBar = document.getElementById('ra-logged-bar');
+      const statusBadge = document.getElementById('ra-status-badge');
+      const userInfo = document.getElementById('ra-user-info');
+      if (!loginForm || !loggedBar) return;
+
+      let sess = { loggedIn: false };
+      try {
+        if (window.PSXRecompBridge && typeof window.PSXRecompBridge.raGetSession === 'function') {
+          sess = JSON.parse(window.PSXRecompBridge.raGetSession());
+        }
+      } catch (_) {}
+
+      if (sess.loggedIn) {
+        loginForm.style.display = 'none';
+        loggedBar.style.display = 'flex';
+        statusBadge.textContent = 'Conectado';
+        statusBadge.style.color = '#a9e674';
+        userInfo.textContent = `${sess.user} (${sess.score || 0} pts)`;
+        const avatarEl = document.getElementById('ra-user-avatar');
+        if (avatarEl) {
+          avatarEl.src = `https://media.retroachievements.org/UserPic/${encodeURIComponent(sess.user)}.png`;
+          avatarEl.style.display = 'block';
+          avatarEl.onerror = () => { avatarEl.style.display = 'none'; };
+        }
+      } else {
+        loginForm.style.display = 'flex';
+        loggedBar.style.display = 'none';
+        statusBadge.textContent = 'Desconectado';
+        statusBadge.style.color = '#b8aa92';
+        const avatarEl = document.getElementById('ra-user-avatar');
+        if (avatarEl) avatarEl.style.display = 'none';
+      }
+    }
+
+    window.onRetroAchievementsData = function(data) {
+      const statusBadge = document.getElementById('ra-status-badge');
+      syncRaPanelUI();
+      if (!data || !data.ok) {
+        if (statusBadge && data && data.error) {
+          statusBadge.textContent = data.error;
+          statusBadge.style.color = '#ff7b72';
+        }
+        showToast((data && data.error) ? data.error : 'Falha ao conectar ao RetroAchievements.');
+        return;
+      }
+
+      raUnlocksSet = new Set((data.unlocks || []).map(id => Number(id)));
+      const list = (data.patchData && Array.isArray(data.patchData.Achievements))
+        ? data.patchData.Achievements
+        : [];
+
+      if (list.length > 0) {
+        raAchievements = list.map(a => ({
+          id: String(a.ID),
+          title: a.Title || 'Conquista',
+          desc: a.Description || '',
+          gs: Number(a.Points || 0),
+          badgeName: a.BadgeName || ''
+        }));
+      }
+      if (statusBadge) {
+        const gTitle = (data.patchData && data.patchData.Title) ? data.patchData.Title : 'Mortal Kombat 4';
+        statusBadge.textContent = `${gTitle} (${list.length} conquistas)`;
+        statusBadge.style.color = '#a9e674';
+      }
+      renderAchievementsModal();
+      showToast('Conquistas do RetroAchievements carregadas!');
+    };
+
+    document.getElementById('btn-ra-login').addEventListener('click', () => {
+      const u = (document.getElementById('ra-username').value || '').trim();
+      const p = document.getElementById('ra-password').value || '';
+      if (!u || !p) {
+        showToast('Preencha usuário e senha do RetroAchievements.');
+        return;
+      }
+      const statusBadge = document.getElementById('ra-status-badge');
+      if (statusBadge) {
+        statusBadge.textContent = 'Conectando...';
+        statusBadge.style.color = '#e7c582';
+      }
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.raLogin === 'function') {
+        window.PSXRecompBridge.raLogin(u, p);
+      } else {
+        showToast('RetroAchievements disponível no APK Android.');
+      }
+    });
+
+    document.getElementById('btn-ra-sync').addEventListener('click', () => {
+      const statusBadge = document.getElementById('ra-status-badge');
+      if (statusBadge) {
+        statusBadge.textContent = 'Sincronizando...';
+        statusBadge.style.color = '#e7c582';
+      }
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.raLoadAchievements === 'function') {
+        window.PSXRecompBridge.raLoadAchievements();
+      }
+    });
+
+    document.getElementById('btn-ra-logout').addEventListener('click', () => {
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.raLogout === 'function') {
+        window.PSXRecompBridge.raLogout();
+      }
+      raAchievements = null;
+      raUnlocksSet = new Set();
+      syncRaPanelUI();
+      renderAchievementsModal();
+      showToast('Desconectado do RetroAchievements.');
+    });
+
+    if (!IS_GAMEPLAY_OVERLAY) {
+      window.addEventListener('load', () => {
+        syncRaPanelUI();
+        if (window.PSXRecompBridge && typeof window.PSXRecompBridge.raLoadAchievements === 'function') {
+          window.PSXRecompBridge.raLoadAchievements();
+        }
+      });
+    }
+
+    function renderAchievementsModal() {
+      syncRaPanelUI();
+      const listEl = document.getElementById('ach-list');
+      listEl.innerHTML = '';
+
+      const sourceList = (raAchievements && raAchievements.length > 0) ? raAchievements : ACHIEVEMENTS_DB;
+      let unlockedCount = 0;
+      let totalGs = 0;
+      const maxGs = sourceList.reduce((acc, a) => acc + a.gs, 0);
+
+      sourceList.forEach((ach, idx) => {
+        const isUnlocked = (raAchievements && raAchievements.length > 0)
+          ? raUnlocksSet.has(Number(ach.id))
+          : Boolean(unlockedMap[ach.id]);
+        if (isUnlocked) {
+          unlockedCount++;
+          totalGs += ach.gs;
+        }
+
+        const card = document.createElement('div');
+        card.className = `ach-card ${isUnlocked ? 'unlocked' : 'locked'}`;
+
+        const badge = document.createElement('div');
+        badge.className = 'ach-trophy-badge';
+        if (ach.badgeName) {
+          const img = document.createElement('img');
+          img.src = `https://media.retroachievements.org/Badge/${ach.badgeName}${isUnlocked ? '' : '_lock'}.png`;
+          img.alt = ach.title;
+          img.style.width = '44px';
+          img.style.height = '44px';
+          img.style.borderRadius = '4px';
+          badge.appendChild(img);
+        } else {
+          const c = document.createElement('canvas');
+          c.width = 84;
+          c.height = 84;
+          c.style.width = '42px';
+          c.style.height = '42px';
+          Trophy3DEngine.renderToCanvas(c, 0.45 + idx * 0.25, isUnlocked);
+          badge.appendChild(c);
+        }
+
+        const info = document.createElement('div');
+        info.className = 'ach-card-info';
+        info.innerHTML = `
+          <div class="ach-card-title">${ach.title}</div>
+          <div class="ach-card-desc">${ach.desc}</div>
+        `;
+
+        const meta = document.createElement('div');
+        meta.className = 'ach-card-meta';
+        meta.innerHTML = `
+          <span class="ach-gs">${ach.gs}G</span>
+          <button class="ach-test-btn" data-ach-id="${ach.id}">${isUnlocked ? 'EXIBIR' : 'DESBLOQUEAR'}</button>
+        `;
+
+        card.appendChild(badge);
+        card.appendChild(info);
+        card.appendChild(meta);
+        listEl.appendChild(card);
+      });
+
+      document.getElementById('ach-count-label').textContent = `${unlockedCount} / ${sourceList.length} DESBLOQUEADAS`;
+      document.getElementById('ach-gs-label').textContent = `${totalGs} / ${maxGs} G`;
+      document.getElementById('ach-progress-fill').style.width = `${(unlockedCount / Math.max(1, sourceList.length)) * 100}%`;
+
+      listEl.querySelectorAll('.ach-test-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.unlockAchievement(btn.dataset.achId);
+        });
+      });
+    }
+
+    // --- 4. ESTADO DAS CONFIGURAÇÕES PSXRECOMP ---
+    const defaultState = {
+      renderer_backend: 'vulkan',
+      internal_scale: '4',
+      aspect_ratio: '20:9',
+      pgxp_cpu_mode: true,
+      bilinear_filtering: false,
+      vsync: true,
+      master_volume: 100,
+      host_mute: false,
+      spu_gaussian_interp: true,
+      cd_speed: '2',
+      touch_enabled: true,
+      touch_opacity: 85,
+      touch_scale: 100,
+      touch_layout: JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT)),
+      port1_type: 'dualshock',
+      analog_deadzone: 15,
+      rumble_enabled: true,
+      bios_mode: 'openbios',
+      bios_path: 'bios/SCPH1001.BIN',
+      psx_rewind: false,
+      skip_startup_intro: true,
+      unlock_secret_fighters: true,
+      bindings: {
+        'Soco Alto (△)': 'KeyI / PadY',
+        'Soco Baixo (□)': 'KeyJ / PadX',
+        'Chute Alto (○)': 'KeyL / PadB',
+        'Chute Baixo (×)': 'KeyK / PadA',
+        'Defesa (R1)': 'KeyO / RB',
+        'Correr (L1)': 'KeyU / LB',
+        'Arma / Sidestep (R2)': 'KeyP / RT',
+        'Start': 'Enter / Start'
+      }
+    };
+
+    let state = JSON.parse(JSON.stringify(defaultState));
+    try {
+      const saved = localStorage.getItem('mk4_psxrecomp_settings');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state = { ...state, ...parsed };
+        if (!Array.isArray(state.touch_layout) || state.touch_layout.length === 0) {
+          state.touch_layout = JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+        }
+      }
+    } catch (_) {}
+
+    function syncUIFromState() {
+      document.getElementById('cfg-renderer').value = state.renderer_backend;
+      document.getElementById('cfg-scale').value = state.internal_scale;
+      document.getElementById('cfg-aspect').value = state.aspect_ratio;
+      setToggle('cfg-pgxp', state.pgxp_cpu_mode);
+      setToggle('cfg-bilinear', state.bilinear_filtering);
+      setToggle('cfg-vsync', state.vsync);
+
+      document.getElementById('cfg-volume').value = state.master_volume;
+      document.getElementById('vol-label').textContent = state.master_volume + '%';
+      setToggle('cfg-mute', state.host_mute);
+      setToggle('cfg-spu-interp', state.spu_gaussian_interp);
+      document.getElementById('cfg-cd-speed').value = state.cd_speed;
+
+      setToggle('cfg-touch-enabled', state.touch_enabled);
+      document.getElementById('cfg-touch-opacity').value = state.touch_opacity;
+      document.getElementById('touch-op-label').textContent = state.touch_opacity + '%';
+      document.getElementById('cfg-touch-scale').value = state.touch_scale;
+      document.getElementById('touch-sz-label').textContent = state.touch_scale + '%';
+
+      document.getElementById('cfg-pad-type').value = state.port1_type;
+      document.getElementById('cfg-deadzone').value = state.analog_deadzone;
+      document.getElementById('dz-label').textContent = state.analog_deadzone + '%';
+      setToggle('cfg-rumble', state.rumble_enabled);
+
+      document.getElementById('cfg-bios-mode').value = state.bios_mode;
+      document.getElementById('cfg-bios-path').value = state.bios_path;
+      setToggle('cfg-rewind', state.psx_rewind);
+      setToggle('cfg-skip-intro', state.skip_startup_intro);
+      setToggle('btn-unlock-chars', state.unlock_secret_fighters);
+
+      renderBindings();
+      renderVirtualPad();
+    }
+
+    function setToggle(id, val) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.dataset.toggle = String(val);
+      el.classList.toggle('on', Boolean(val));
+      el.textContent = val ? 'ATIVADO' : 'DESATIVADO';
+    }
+
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.toggle !== 'true';
+        setToggle(btn.id, next);
+        playTone(next ? 420 : 280, 0.06);
+        if (btn.id === 'btn-toggle-fps') {
+          state.show_fps = next;
+          try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+          document.getElementById('fps-hud').style.display = (IS_GAMEPLAY_OVERLAY && next) ? 'block' : 'none';
+        } else if (btn.id === 'cfg-touch-enabled') {
+          state.touch_enabled = next;
+          updateVirtualPadVisibility();
+        }
+      });
+    });
+
+    document.getElementById('cfg-volume').addEventListener('input', (e) => {
+      document.getElementById('vol-label').textContent = e.target.value + '%';
+    });
+
+    document.getElementById('cfg-deadzone').addEventListener('input', (e) => {
+      document.getElementById('dz-label').textContent = e.target.value + '%';
+    });
+
+    document.getElementById('cfg-touch-opacity').addEventListener('input', (e) => {
+      state.touch_opacity = Number(e.target.value);
+      document.getElementById('touch-op-label').textContent = state.touch_opacity + '%';
+      updateVirtualPadVisibility();
+    });
+
+    document.getElementById('cfg-touch-scale').addEventListener('input', (e) => {
+      state.touch_scale = Number(e.target.value);
+      document.getElementById('touch-sz-label').textContent = state.touch_scale + '%';
+      renderVirtualPad();
+    });
+
+    function renderBindings() {
+      const grid = document.getElementById('bind-grid');
+      grid.innerHTML = '';
+      Object.entries(state.bindings).forEach(([action, keyName]) => {
+        const card = document.createElement('div');
+        card.className = 'bind-card';
+        card.innerHTML = `<span style="font-size:13px;font-weight:600;">${action}</span>`;
+        const btn = document.createElement('button');
+        btn.className = 'bind-btn';
+        btn.textContent = keyName;
+        btn.addEventListener('click', () => {
+          btn.classList.add('listening');
+          btn.textContent = 'PRESSIONE TECLA...';
+          const onKey = (ev) => {
+            ev.preventDefault();
+            state.bindings[action] = ev.code;
+            btn.classList.remove('listening');
+            btn.textContent = ev.code;
+            window.removeEventListener('keydown', onKey);
+          };
+          window.addEventListener('keydown', onKey, { once: true });
+        });
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+    }
+
+    function collectStateFromUI() {
+      state.renderer_backend = document.getElementById('cfg-renderer').value;
+      state.internal_scale = document.getElementById('cfg-scale').value;
+      state.aspect_ratio = document.getElementById('cfg-aspect').value;
+      state.pgxp_cpu_mode = document.getElementById('cfg-pgxp').dataset.toggle === 'true';
+      state.bilinear_filtering = document.getElementById('cfg-bilinear').dataset.toggle === 'true';
+      state.vsync = document.getElementById('cfg-vsync').dataset.toggle === 'true';
+
+      state.master_volume = Number(document.getElementById('cfg-volume').value);
+      state.host_mute = document.getElementById('cfg-mute').dataset.toggle === 'true';
+      state.spu_gaussian_interp = document.getElementById('cfg-spu-interp').dataset.toggle === 'true';
+      state.cd_speed = document.getElementById('cfg-cd-speed').value;
+
+      state.touch_enabled = document.getElementById('cfg-touch-enabled').dataset.toggle === 'true';
+      state.touch_opacity = Number(document.getElementById('cfg-touch-opacity').value);
+      state.touch_scale = Number(document.getElementById('cfg-touch-scale').value);
+
+      state.port1_type = document.getElementById('cfg-pad-type').value;
+      state.analog_deadzone = Number(document.getElementById('cfg-deadzone').value);
+      state.rumble_enabled = document.getElementById('cfg-rumble').dataset.toggle === 'true';
+
+      state.bios_mode = document.getElementById('cfg-bios-mode').value;
+      state.bios_path = document.getElementById('cfg-bios-path').value.trim() || 'bios/SCPH1001.BIN';
+      state.psx_rewind = document.getElementById('cfg-rewind').dataset.toggle === 'true';
+      state.skip_startup_intro = document.getElementById('cfg-skip-intro').dataset.toggle === 'true';
+      state.unlock_secret_fighters = document.getElementById('btn-unlock-chars').dataset.toggle === 'true';
+    }
+
+    function generateToml() {
+      collectStateFromUI();
+      return `# Mortal Kombat 4 Recomp — Configuration
+[video]
+renderer_backend = "${state.renderer_backend}"
+internal_scale = ${state.internal_scale}
+pgxp_cpu_mode = ${state.pgxp_cpu_mode}
+bilinear_filtering = ${state.bilinear_filtering}
+vsync = ${state.vsync}
+
+[widescreen]
+enabled = ${state.aspect_ratio !== '4:3'}
+aspect_ratio = "${state.aspect_ratio}"
+
+[audio]
+master_volume = ${state.master_volume}
+host_mute = ${state.host_mute}
+spu_gaussian_interp = ${state.spu_gaussian_interp}
+cd_speed = ${state.cd_speed}
+
+[touch]
+enabled = ${state.touch_enabled}
+opacity = ${(state.touch_opacity / 100).toFixed(2)}
+scale = ${(state.touch_scale / 100).toFixed(2)}
+
+[input]
+port1_type = "${state.port1_type}"
+analog_deadzone = ${(state.analog_deadzone / 100).toFixed(2)}
+rumble_enabled = ${state.rumble_enabled}
+
+[runtime]
+bios_mode = "${state.bios_mode}"
+bios_path = "${state.bios_path}"
+psx_rewind = ${state.psx_rewind}
+skip_startup_intro = ${state.skip_startup_intro}
+
+[cheats]
+unlock_secret_fighters = ${state.unlock_secret_fighters}
+`;
+    }
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      const toml = generateToml();
+      updateBgmState();
+      try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.saveSettings === 'function') {
+        window.PSXRecompBridge.saveSettings(toml, JSON.stringify(state));
+      }
+      playTone(540, 0.12, 'sawtooth', 0.09);
+      closeModal('options-modal');
+      showToast('Configurações aplicadas ao Mortal Kombat 4 Recomp!');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(defaultState));
+      syncUIFromState();
+      playTone(300, 0.1);
+      showToast('Configurações restauradas para o padrão.');
+    });
+
+    // --- 5. NAVEGAÇÃO DO MENU DO ALTAR & MODAIS ---
+    const menuItems = Array.from(document.querySelectorAll('.menu-item'));
+    let activeIdx = 0;
+
+    function selectMenu(idx, silent = false) {
+      activeIdx = (idx + menuItems.length) % menuItems.length;
+      menuItems.forEach((btn, i) => btn.classList.toggle('active', i === activeIdx));
+      if (!silent) playTone(220 + activeIdx * 35, 0.06, 'triangle', 0.06);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+      playTone(360, 0.09, 'triangle', 0.08);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function anyModalOpen() {
+      return Boolean(document.querySelector('.modal-overlay.open')) || isTouchEditorOpen;
+    }
+
+    const curtain = document.getElementById('fade-curtain');
+    const fadeMsg = document.getElementById('fade-msg');
+    const exitSimBtn = document.getElementById('btn-exit-gameplay-sim');
+
+    function triggerMenuAction(action) {
+      if (action === 'start') {
+        try { bgmAudio.pause(); } catch (_) {}
+        fadeMsg.textContent = 'CARREGANDO MORTAL KOMBAT 4...';
+        exitSimBtn.style.display = 'none';
+        curtain.classList.add('active');
+        let launched = false;
+        const launchNow = () => {
+          if (launched) return;
+          launched = true;
+          if (window.PSXRecompBridge && typeof window.PSXRecompBridge.startGame === 'function') {
+            window.PSXRecompBridge.startGame(JSON.stringify(state));
+          } else {
+            window.setGameplayActive(true);
+            fadeMsg.textContent = 'EM JOGO — CONTROLES VIRTUAIS MK4 ATIVOS';
+            exitSimBtn.style.display = 'inline-block';
+          }
+        };
+        if (!state.host_mute) {
+          try {
+            startAudio.volume = Math.max(0, Math.min(1, (state.master_volume || 100) / 100));
+            startAudio.currentTime = 0;
+            startAudio.onended = () => setTimeout(launchNow, 150);
+            const p = startAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => setTimeout(launchNow, 600));
+          } catch (_) {
+            setTimeout(launchNow, 600);
+          }
+        } else {
+          setTimeout(launchNow, 550);
+        }
+        setTimeout(launchNow, 1800);
+      } else if (action === 'options') {
+        syncUIFromState();
+        openModal('options-modal');
+      } else if (action === 'achievements') {
+        renderAchievementsModal();
+        openModal('achievements-modal');
+      } else if (action === 'extras') {
+        openModal('extras-modal');
+      } else if (action === 'exit') {
+        openModal('exit-modal');
+      }
+    }
+
+    exitSimBtn.addEventListener('click', () => {
+      window.setGameplayActive(false);
+      curtain.classList.remove('active');
+    });
+
+    menuItems.forEach((btn, idx) => {
+      btn.addEventListener('mouseenter', () => {
+        if (activeIdx !== idx) selectMenu(idx);
+      });
+      btn.addEventListener('click', () => {
+        const isStart = btn.dataset.action === 'start';
+        selectMenu(idx, isStart);
+        triggerMenuAction(btn.dataset.action);
+      });
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+        playTone(320, 0.05);
+      });
+    });
+
+    document.getElementById('btn-confirm-exit').addEventListener('click', () => {
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.exitGame === 'function') {
+        window.PSXRecompBridge.exitGame();
+      } else {
+        window.close();
+        showToast('Sinal de saída enviado ao PSXRecomp.');
+        closeModal('exit-modal');
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (isTouchEditorOpen) {
+        if (e.key === 'Escape') {
+          document.getElementById('te-save-close').click();
+        }
+        return;
+      }
+      if (anyModalOpen()) {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        selectMenu(activeIdx + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        selectMenu(activeIdx - 1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerMenuAction(menuItems[activeIdx].dataset.action);
+      }
+    });
+
+    // --- 6. FPS COUNTER ---
+    let lastTime = performance.now();
+    let frames = 0;
+    function tickFps(now) {
+      frames++;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frames * 1000) / (now - lastTime));
+        document.getElementById('fps-hud').textContent = `FPS: ${fps}`;
+        frames = 0;
+        lastTime = now;
+      }
+      requestAnimationFrame(tickFps);
+    }
+    requestAnimationFrame(tickFps);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    syncUIFromState();
+    renderAchievementsModal();
+  </script>
+</body>
+</html>

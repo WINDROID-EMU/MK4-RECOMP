@@ -1,0 +1,58 @@
+name: Build & Release MK4 Recomp Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK (API 35 & Build Tools 35.0.0)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform-35 and build-tools 35.0.0
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build and sign MMK4RECOMP APK
+        run: |
+          chmod +x build_apk.sh
+          ./build_apk.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MMK4RECOMP-arm64-apk
+          path: MMK4RECOMP-debug.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.1.0-build.{0}', github.run_number) }}
+          name: "Mortal Kombat 4 Recomp Android (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Build #{0}', github.run_number) }})"
+          body: |
+            Build automático do APK **Mortal Kombat 4 Recomp (arm64-v8a)** via GitHub Actions.
+            - Tela título interativa 20:9 com música tema, efeitos sonoros e RetroAchievements
+            - Controles virtuais MK4 configuráveis em grade
+            - Recompilação estática PSXRecomp (`arm64-v8a`)
+          files: MMK4RECOMP-debug.apk
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
