@@ -33,6 +33,8 @@ echo "== Compiling resources (aapt2) =="
 "$AAPT2" link \
     -I "$ANDROID_JAR" \
     --manifest "$APK_DIR/AndroidManifest.xml" \
+    --version-code "${APK_VERSION_CODE:-1}" \
+    --version-name "${APK_VERSION_NAME:-0.1.0}" \
     -A "$APK_DIR/assets" \
     --java "$BUILD_OUT/gen" \
     -o "$BUILD_OUT/unaligned.apk" \

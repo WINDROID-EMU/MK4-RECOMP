@@ -30,6 +30,9 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build and sign MMK4RECOMP APK
+        env:
+          APK_VERSION_CODE: ${{ github.run_number }}
+          APK_VERSION_NAME: 0.1.0-build.${{ github.run_number }}
         run: |
           chmod +x build_apk.sh
           ./build_apk.sh

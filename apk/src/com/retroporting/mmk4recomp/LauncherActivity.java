@@ -491,6 +491,90 @@ public class LauncherActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void checkAppUpdate() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        long currentCode = getPackageManager()
+                                .getPackageInfo(getPackageName(), 0)
+                                .getLongVersionCode();
+                        JSONObject rel = new JSONObject(httpGet(
+                                "https://api.github.com/repos/WINDROID-EMU/MK4-RECOMP/releases/latest"));
+                        String tag = rel.optString("tag_name", "");
+                        long latestCode = parseBuildNumberFromTag(tag);
+                        String apkUrl = "";
+                        JSONArray assets = rel.optJSONArray("assets");
+                        if (assets != null) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject a = assets.optJSONObject(i);
+                                if (a != null && a.optString("name", "").endsWith(".apk")) {
+                                    apkUrl = a.optString("browser_download_url", "");
+                                    break;
+                                }
+                            }
+                        }
+                        JSONObject res = new JSONObject();
+                        res.put("ok", true);
+                        res.put("currentCode", currentCode);
+                        res.put("latestTag", tag);
+                        res.put("latestCode", latestCode);
+                        res.put("hasUpdate", latestCode > currentCode && !apkUrl.isEmpty());
+                        res.put("apkUrl", apkUrl);
+                        sendJsCall("window.onAppUpdateChecked", res.toString());
+                    } catch (Exception e) {
+                        try {
+                            JSONObject err = new JSONObject();
+                            err.put("ok", false);
+                            err.put("error", "Erro ao verificar update: " + e.getMessage());
+                            sendJsCall("window.onAppUpdateChecked", err.toString());
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallUpdate(final String apkUrl) {
+            if (apkUrl == null || apkUrl.isEmpty()) return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        sendJsString("window.onAppUpdateProgress", "Baixando atualização...");
+                        HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setRequestProperty("User-Agent", "MMK4RECOMP-Android/0.1.0");
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(60000);
+                        File outFile = new File(getFilesDir(), "update.apk");
+                        try (InputStream in = conn.getInputStream();
+                             FileOutputStream out = new FileOutputStream(outFile)) {
+                            byte[] buf = new byte[32768];
+                            int n;
+                            while ((n = in.read(buf)) > 0) {
+                                out.write(buf, 0, n);
+                            }
+                        }
+                        sendJsString("window.onAppUpdateProgress", "Abrindo instalador...");
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                Uri apkUri = Uri.parse("content://com.retroporting.mmk4recomp.provider/update.apk");
+                                Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(installIntent);
+                            }
+                        });
+                    } catch (Exception e) {
+                        sendJsString("window.onAppUpdateProgress", "Falha no download: " + e.getMessage());
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void exitGame() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -576,6 +660,31 @@ public class LauncherActivity extends Activity {
                 }
             }).start();
         }
+    }
+
+    private long parseBuildNumberFromTag(String tag) {
+        if (tag == null) return 0;
+        int idx = tag.lastIndexOf('.');
+        if (idx >= 0 && idx + 1 < tag.length()) {
+            try { return Long.parseLong(tag.substring(idx + 1).replaceAll("[^0-9]", "")); }
+            catch (Exception ignored) {}
+        }
+        return 0;
+    }
+
+    private void sendJsCall(final String fn, final String jsonArg) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (titleWebView != null) {
+                    titleWebView.evaluateJavascript("if (" + fn + ") " + fn + "(" + jsonArg + ");", null);
+                }
+            }
+        });
+    }
+
+    private void sendJsString(final String fn, final String text) {
+        sendJsCall(fn, JSONObject.quote(text != null ? text : ""));
     }
 
     private void fetchAndSendRaAchievements(String user, String token, int score) throws Exception {

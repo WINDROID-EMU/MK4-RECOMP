@@ -424,7 +424,7 @@
     #touch-editor-overlay {
       position: fixed;
       inset: 0;
-      z-index: 85;
+      z-index: 60;
       display: none;
       background: radial-gradient(circle at center, rgba(24, 16, 11, 0.92), rgba(7, 5, 4, 0.98));
       overflow: hidden;
@@ -536,6 +536,10 @@
 
     #mk4-virtual-pad.visible {
       display: block;
+    }
+
+    #mk4-virtual-pad.editing-active {
+      z-index: 90;
     }
 
     .vpad-node {
@@ -1287,6 +1291,17 @@
             </div>
             <button class="toggle-btn on" id="cfg-skip-intro" data-toggle="true">ATIVADO</button>
           </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Atualização do Aplicativo</span>
+              <span class="setting-key" id="app-update-status">Verifique novas versões no GitHub Releases</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="action-btn" id="btn-check-update" type="button">VERIFICAR UPDATE</button>
+              <button class="action-btn primary" id="btn-install-update" type="button" style="display:none;">ATUALIZAR AGORA</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1425,7 +1440,8 @@
     function updateVirtualPadVisibility() {
       const shouldShow = (isInGameplay && state.touch_enabled) || isTouchEditorOpen;
       vpadContainer.classList.toggle('visible', shouldShow);
-      vpadContainer.style.opacity = (state.touch_opacity / 100).toFixed(2);
+      vpadContainer.classList.toggle('editing-active', isTouchEditorOpen);
+      vpadContainer.style.opacity = isTouchEditorOpen ? '1' : (state.touch_opacity / 100).toFixed(2);
     }
 
     function sendVirtualInput(code, pressed) {
@@ -2302,6 +2318,66 @@
         btn.addEventListener('click', () => {
           window.unlockAchievement(btn.dataset.achId);
         });
+      });
+    }
+
+    let pendingUpdateUrl = '';
+
+    window.onAppUpdateChecked = function(info) {
+      const statusEl = document.getElementById('app-update-status');
+      const installBtn = document.getElementById('btn-install-update');
+      const checkBtn = document.getElementById('btn-check-update');
+      if (checkBtn) checkBtn.disabled = false;
+      if (!info || !info.ok) {
+        if (statusEl) statusEl.textContent = (info && info.error) ? info.error : 'Não foi possível verificar atualizações.';
+        return;
+      }
+      if (info.hasUpdate && info.apkUrl) {
+        pendingUpdateUrl = info.apkUrl;
+        if (statusEl) {
+          statusEl.textContent = `Nova versão disponível: ${info.latestTag} (atual: build ${info.currentCode})`;
+          statusEl.style.color = '#a9e674';
+        }
+        if (installBtn) installBtn.style.display = 'inline-block';
+        showToast(`Nova atualização disponível (${info.latestTag})! Vá em OPTIONS → SISTEMA para atualizar.`);
+      } else {
+        pendingUpdateUrl = '';
+        if (statusEl) {
+          statusEl.textContent = `Aplicativo atualizado (build ${info.currentCode})`;
+          statusEl.style.color = '#b8aa92';
+        }
+        if (installBtn) installBtn.style.display = 'none';
+      }
+    };
+
+    window.onAppUpdateProgress = function(msg) {
+      const statusEl = document.getElementById('app-update-status');
+      if (statusEl && msg) statusEl.textContent = msg;
+      if (msg) showToast(msg);
+    };
+
+    document.getElementById('btn-check-update').addEventListener('click', () => {
+      const statusEl = document.getElementById('app-update-status');
+      if (statusEl) statusEl.textContent = 'Verificando atualizações...';
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.checkAppUpdate === 'function') {
+        window.PSXRecompBridge.checkAppUpdate();
+      } else {
+        showToast('Verificação disponível no APK Android.');
+      }
+    });
+
+    document.getElementById('btn-install-update').addEventListener('click', () => {
+      if (!pendingUpdateUrl) return;
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.downloadAndInstallUpdate === 'function') {
+        window.PSXRecompBridge.downloadAndInstallUpdate(pendingUpdateUrl);
+      }
+    });
+
+    if (!IS_GAMEPLAY_OVERLAY) {
+      window.addEventListener('load', () => {
+        if (window.PSXRecompBridge && typeof window.PSXRecompBridge.checkAppUpdate === 'function') {
+          window.PSXRecompBridge.checkAppUpdate();
+        }
       });
     }
 
