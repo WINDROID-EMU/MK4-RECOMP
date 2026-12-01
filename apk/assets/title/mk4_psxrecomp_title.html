@@ -1332,6 +1332,17 @@
 
         <div class="setting-row">
           <div class="setting-info">
+            <span class="setting-label">Carregar Texturas HD (TEXTURAS/LOAD)</span>
+            <span class="setting-key" id="tex-pack-status">Selecione a pasta TEXTURAS (requer texturas em DUMP)</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="action-btn" id="btn-pick-texturas" type="button">PASTA TEXTURAS</button>
+            <button class="toggle-btn" id="btn-load-textures" data-toggle="false">DESATIVADO</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-label">Desbloquear Goro, Meat & Noob Saibot</span>
             <span class="setting-key">[cheats] unlock_secret_fighters</span>
           </div>
@@ -2321,6 +2332,48 @@
       });
     }
 
+    window.onTexturePackStatus = function(st) {
+      const statusEl = document.getElementById('tex-pack-status');
+      const loadBtn = document.getElementById('btn-load-textures');
+      if (!st) return;
+      if (statusEl) {
+        if (!st.root) {
+          statusEl.textContent = 'Selecione a pasta TEXTURAS (com subpastas DUMP e LOAD)';
+          statusEl.style.color = '#b8aa92';
+        } else if (!st.validated) {
+          statusEl.textContent = `DUMP vazio em ${st.root} — extraia texturas primeiro`;
+          statusEl.style.color = '#ff7b72';
+        } else {
+          statusEl.textContent = `Validado: ${st.dumpCount} em DUMP · ${st.loadCount} em LOAD`;
+          statusEl.style.color = '#a9e674';
+        }
+      }
+      if (loadBtn) {
+        setToggle('btn-load-textures', Boolean(st.enabled));
+      }
+    };
+
+    function refreshTexturePackUI() {
+      try {
+        if (window.PSXRecompBridge && typeof window.PSXRecompBridge.getTexturePackStatus === 'function') {
+          const st = JSON.parse(window.PSXRecompBridge.getTexturePackStatus());
+          window.onTexturePackStatus(st);
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('btn-pick-texturas').addEventListener('click', () => {
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.pickTexturePackDir === 'function') {
+        window.PSXRecompBridge.pickTexturePackDir();
+      } else {
+        showToast('Disponível no APK Android.');
+      }
+    });
+
+    if (!IS_GAMEPLAY_OVERLAY) {
+      window.addEventListener('load', refreshTexturePackUI);
+    }
+
     let pendingUpdateUrl = '';
 
     window.onAppUpdateChecked = function(info) {
@@ -2490,6 +2543,17 @@
             window.PSXRecompBridge.setShowFps(next);
           }
           document.getElementById('fps-hud').style.display = (IS_GAMEPLAY_OVERLAY && next) ? 'block' : 'none';
+        } else if (btn.id === 'btn-load-textures') {
+          if (window.PSXRecompBridge && typeof window.PSXRecompBridge.setLoadTexturesEnabled === 'function') {
+            const ok = window.PSXRecompBridge.setLoadTexturesEnabled(next);
+            if (!ok && next) {
+              setToggle('btn-load-textures', false);
+              showToast('Validação falhou: nenhuma textura encontrada na pasta DUMP!');
+            } else {
+              showToast(next ? 'Carregamento de texturas HD (LOAD) ativado!' : 'Carregamento de texturas HD desativado.');
+            }
+            refreshTexturePackUI();
+          }
         } else if (btn.id === 'cfg-touch-enabled') {
           state.touch_enabled = next;
           updateVirtualPadVisibility();
@@ -2699,6 +2763,7 @@ unlock_secret_fighters = ${state.unlock_secret_fighters}
         openModal('achievements-modal');
       } else if (action === 'extras') {
         setToggle('btn-toggle-fps', Boolean(state.show_fps));
+        refreshTexturePackUI();
         openModal('extras-modal');
       } else if (action === 'exit') {
         openModal('exit-modal');

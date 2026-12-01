@@ -57,10 +57,13 @@ public class LauncherActivity extends Activity {
     private static final int REQ_MANAGE_STORAGE = 1001;
     private static final int REQ_LEGACY_STORAGE = 1002;
     private static final int REQ_PICK_DIR = 1003;
+    private static final int REQ_PICK_TEXTURAS = 1004;
 
     private static final String PREFS_NAME = "mmk4recomp_prefs";
     private static final String KEY_LAST_DISC = "last_disc_path";
     private static final String KEY_LAST_DIR = "last_dir_path";
+    private static final String KEY_TEXTURAS_DIR = "texturas_dir_path";
+    private static final String KEY_LOAD_TEXTURES = "load_textures_enabled";
 
     private FrameLayout rootContainer;
     private LinearLayout setupLayout;
@@ -311,6 +314,18 @@ public class LauncherActivity extends Activity {
                     Toast.makeText(this, "Não foi possível resolver o caminho da pasta selecionada.", Toast.LENGTH_LONG).show();
                 }
             }
+        } else if (requestCode == REQ_PICK_TEXTURAS && resultCode == RESULT_OK && data != null) {
+            Uri treeUri = data.getData();
+            if (treeUri != null) {
+                String dirPath = resolveTreeUriToPath(treeUri);
+                if (dirPath != null) {
+                    getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                            .edit()
+                            .putString(KEY_TEXTURAS_DIR, dirPath)
+                            .apply();
+                    sendJsCall("window.onTexturePackStatus", buildTexturePackStatusJson());
+                }
+            }
         }
     }
 
@@ -432,6 +447,20 @@ public class LauncherActivity extends Activity {
             File settingsFile = new File(getFilesDir(), "settings.toml");
             try (FileOutputStream fos = new FileOutputStream(settingsFile)) {
                 fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            }
+
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            boolean loadTex = prefs.getBoolean(KEY_LOAD_TEXTURES, false);
+            String texDir = resolveTexturasDir(prefs);
+            StringBuilder hdCfg = new StringBuilder();
+            if (loadTex && texDir != null && !texDir.isEmpty()) {
+                hdCfg.append("root=").append(texDir).append("\n");
+                hdCfg.append("load=1\n");
+                hdCfg.append("dump=0\n");
+            }
+            File hdFile = new File(getFilesDir(), "hd_textures.cfg");
+            try (FileOutputStream fos = new FileOutputStream(hdFile)) {
+                fos.write(hdCfg.toString().getBytes(StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -575,6 +604,36 @@ public class LauncherActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void pickTexturePackDir() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    startActivityForResult(intent, REQ_PICK_TEXTURAS);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getTexturePackStatus() {
+            return buildTexturePackStatusJson();
+        }
+
+        @JavascriptInterface
+        public boolean setLoadTexturesEnabled(boolean enabled) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String texDir = resolveTexturasDir(prefs);
+            int dumpCount = countImageFiles(findSubDir(texDir, "DUMP", "dumps"));
+            if (enabled && dumpCount == 0) {
+                prefs.edit().putBoolean(KEY_LOAD_TEXTURES, false).apply();
+                return false;
+            }
+            prefs.edit().putBoolean(KEY_LOAD_TEXTURES, enabled).apply();
+            return true;
+        }
+
+        @JavascriptInterface
         public void exitGame() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -659,6 +718,67 @@ public class LauncherActivity extends Activity {
                     }
                 }
             }).start();
+        }
+    }
+
+    private String resolveTexturasDir(SharedPreferences prefs) {
+        String saved = prefs.getString(KEY_TEXTURAS_DIR, "");
+        if (saved != null && !saved.isEmpty() && new File(saved).isDirectory()) {
+            return saved;
+        }
+        String lastDir = prefs.getString(KEY_LAST_DIR, "");
+        if (lastDir != null && !lastDir.isEmpty()) {
+            File cand = new File(lastDir, "TEXTURAS");
+            if (cand.isDirectory()) return cand.getAbsolutePath();
+        }
+        File ext = new File(Environment.getExternalStorageDirectory(), "TEXTURAS");
+        if (ext.isDirectory()) return ext.getAbsolutePath();
+        return "";
+    }
+
+    private File findSubDir(String root, String primary, String fallback) {
+        if (root == null || root.isEmpty()) return null;
+        File p = new File(root, primary);
+        if (p.isDirectory()) return p;
+        File f = new File(root, fallback);
+        if (f.isDirectory()) return f;
+        return null;
+    }
+
+    private int countImageFiles(File dir) {
+        if (dir == null || !dir.isDirectory()) return 0;
+        File[] files = dir.listFiles();
+        if (files == null) return 0;
+        int count = 0;
+        for (File f : files) {
+            if (f.isFile()) {
+                String n = f.getName().toLowerCase();
+                if (n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".webp")) {
+                    count++;
+                }
+            } else if (f.isDirectory()) {
+                count += countImageFiles(f);
+            }
+        }
+        return count;
+    }
+
+    private String buildTexturePackStatusJson() {
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String root = resolveTexturasDir(prefs);
+            int dumpCount = countImageFiles(findSubDir(root, "DUMP", "dumps"));
+            int loadCount = countImageFiles(findSubDir(root, "LOAD", "replacements"));
+            boolean enabled = prefs.getBoolean(KEY_LOAD_TEXTURES, false) && dumpCount > 0;
+            JSONObject obj = new JSONObject();
+            obj.put("root", root);
+            obj.put("dumpCount", dumpCount);
+            obj.put("loadCount", loadCount);
+            obj.put("validated", dumpCount > 0);
+            obj.put("enabled", enabled);
+            return obj.toString();
+        } catch (Exception e) {
+            return "{\"root\":\"\",\"dumpCount\":0,\"loadCount\":0,\"validated\":false,\"enabled\":false}";
         }
     }
 
