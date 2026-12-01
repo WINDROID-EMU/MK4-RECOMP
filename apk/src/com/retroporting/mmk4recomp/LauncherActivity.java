@@ -477,6 +477,20 @@ public class LauncherActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setShowFps(boolean show) {
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("show_fps", show)
+                    .apply();
+        }
+
+        @JavascriptInterface
+        public boolean getShowFps() {
+            return getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .getBoolean("show_fps", false);
+        }
+
+        @JavascriptInterface
         public void exitGame() {
             runOnUiThread(new Runnable() {
                 @Override

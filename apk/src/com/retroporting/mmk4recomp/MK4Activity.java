@@ -54,10 +54,16 @@ public class MK4Activity extends SDLActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    public static class TouchBridge {
+    public class TouchBridge {
         @JavascriptInterface
         public void onTouchButton(String buttonCode, boolean isPressed) {
             nativeSetTouchButton(buttonCode, isPressed);
+        }
+
+        @JavascriptInterface
+        public boolean getShowFps() {
+            return getSharedPreferences("mmk4recomp_prefs", MODE_PRIVATE)
+                    .getBoolean("show_fps", false);
         }
     }
 

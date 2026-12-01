@@ -2352,6 +2352,11 @@
         }
       }
     } catch (_) {}
+    try {
+      if (window.PSXRecompBridge && typeof window.PSXRecompBridge.getShowFps === 'function') {
+        state.show_fps = Boolean(window.PSXRecompBridge.getShowFps());
+      }
+    } catch (_) {}
 
     function syncUIFromState() {
       document.getElementById('cfg-renderer').value = state.renderer_backend;
@@ -2383,6 +2388,7 @@
       setToggle('cfg-rewind', state.psx_rewind);
       setToggle('cfg-skip-intro', state.skip_startup_intro);
       setToggle('btn-unlock-chars', state.unlock_secret_fighters);
+      setToggle('btn-toggle-fps', Boolean(state.show_fps));
 
       renderBindings();
       renderVirtualPad();
@@ -2404,6 +2410,9 @@
         if (btn.id === 'btn-toggle-fps') {
           state.show_fps = next;
           try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+          if (window.PSXRecompBridge && typeof window.PSXRecompBridge.setShowFps === 'function') {
+            window.PSXRecompBridge.setShowFps(next);
+          }
           document.getElementById('fps-hud').style.display = (IS_GAMEPLAY_OVERLAY && next) ? 'block' : 'none';
         } else if (btn.id === 'cfg-touch-enabled') {
           state.touch_enabled = next;
@@ -2613,6 +2622,7 @@ unlock_secret_fighters = ${state.unlock_secret_fighters}
         renderAchievementsModal();
         openModal('achievements-modal');
       } else if (action === 'extras') {
+        setToggle('btn-toggle-fps', Boolean(state.show_fps));
         openModal('extras-modal');
       } else if (action === 'exit') {
         openModal('exit-modal');
