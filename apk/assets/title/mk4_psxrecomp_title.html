@@ -2631,6 +2631,9 @@
         } else if (btn.id === 'cfg-touch-enabled') {
           state.touch_enabled = next;
           updateVirtualPadVisibility();
+        } else if (btn.id === 'cfg-pgxp' || btn.id === 'cfg-bilinear' || btn.id === 'cfg-vsync') {
+          collectStateFromUI();
+          try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
         }
       });
     });
@@ -2643,10 +2646,18 @@
       document.getElementById('dz-label').textContent = e.target.value + '%';
     });
 
-    document.getElementById('cfg-touch-opacity').addEventListener('input', (e) => {
+      document.getElementById('cfg-touch-opacity').addEventListener('input', (e) => {
       state.touch_opacity = Number(e.target.value);
       document.getElementById('touch-op-label').textContent = state.touch_opacity + '%';
       updateVirtualPadVisibility();
+    });
+
+    ['cfg-renderer', 'cfg-scale', 'cfg-aspect'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => {
+        collectStateFromUI();
+        try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+      });
     });
 
     document.getElementById('cfg-touch-scale').addEventListener('input', (e) => {

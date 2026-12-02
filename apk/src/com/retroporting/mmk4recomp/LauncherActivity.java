@@ -439,7 +439,16 @@ public class LauncherActivity extends Activity {
             JSONObject obj = (settingsJson != null && !settingsJson.isEmpty())
                     ? new JSONObject(settingsJson)
                     : new JSONObject();
+            String renderer = obj.optString("renderer_backend", "opengl").toLowerCase();
+            if (!renderer.equals("software") && !renderer.equals("opengl") && !renderer.equals("vulkan")) {
+                renderer = "opengl";
+            }
+            String scaleRaw = obj.optString("internal_scale", "4").trim();
+            if (scaleRaw.isEmpty()) scaleRaw = "4";
+            String internalRes = scaleRaw.endsWith("x") ? scaleRaw : (scaleRaw + "x");
             String aspect = obj.optString("aspect_ratio", "20:9");
+            boolean pgxp = obj.optBoolean("pgxp_cpu_mode", true);
+            boolean bilinear = obj.optBoolean("bilinear_filtering", false);
             boolean vsync = obj.optBoolean("vsync", true);
             boolean hostMute = obj.optBoolean("host_mute", false);
             int volume = hostMute ? 0 : obj.optInt("master_volume", 100);
@@ -449,8 +458,14 @@ public class LauncherActivity extends Activity {
             sb.append("settings_format = 2\n\n");
             sb.append("[video]\n");
             sb.append("fullscreen = 1\n");
+            sb.append("renderer = \"").append(renderer).append("\"\n");
+            sb.append("internal_resolution = \"").append(internalRes).append("\"\n");
             sb.append("vsync = \"").append(vsync ? "on" : "off").append("\"\n");
-            sb.append("aspect_ratio = \"").append(aspect).append("\"\n\n");
+            sb.append("aspect_ratio = \"").append(aspect).append("\"\n");
+            sb.append("texture_filtering = \"").append(bilinear ? "bilinear" : "nearest").append("\"\n");
+            sb.append("geometry_correction = ").append(pgxp ? "true" : "false").append("\n");
+            sb.append("perspective_texturing = ").append(pgxp ? "true" : "false").append("\n");
+            sb.append("pgxp_cpu_mode = ").append(pgxp ? "true" : "false").append("\n\n");
             sb.append("[audio]\n");
             sb.append("volume = ").append(volume).append("\n");
 
