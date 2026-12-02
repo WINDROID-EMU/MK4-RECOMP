@@ -41,6 +41,7 @@ overlay_cache = true
 
 [video]
 renderer = "opengl"
+offer_vulkan = true
 aspect_ratio = "4:3"
 
 [controller]
