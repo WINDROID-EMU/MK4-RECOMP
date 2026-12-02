@@ -477,8 +477,20 @@ public class LauncherActivity extends Activity {
         }
     }
 
+    private String preferCueIfAvailable(String path) {
+        if (path == null || path.isEmpty()) return path;
+        if (path.toLowerCase().endsWith(".bin")) {
+            String stem = path.substring(0, path.length() - 4);
+            File cueUpper = new File(stem + ".CUE");
+            File cueLower = new File(stem + ".cue");
+            if (cueLower.exists()) return cueLower.getAbsolutePath();
+            if (cueUpper.exists()) return cueUpper.getAbsolutePath();
+        }
+        return path;
+    }
+
     private void launchGame(String settingsJson) {
-        String discPath = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, "");
+        String discPath = preferCueIfAvailable(getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, ""));
         if (discPath == null || discPath.isEmpty() || !new File(discPath).exists()) {
             runOnUiThread(new Runnable() {
                 @Override
@@ -496,7 +508,7 @@ public class LauncherActivity extends Activity {
 
     private void launchNetplayGame(String settingsJson, int slot, String bindHostPort,
                                    String peerHostPort, int delay, long sessionId) {
-        String discPath = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, "");
+        String discPath = preferCueIfAvailable(getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, ""));
         if (discPath == null || discPath.isEmpty() || !new File(discPath).exists()) {
             sendLanStatus("error", "Selecione a ROM do jogo antes de iniciar o Multiplayer!");
             runOnUiThread(new Runnable() {
