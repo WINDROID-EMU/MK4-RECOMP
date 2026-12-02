@@ -2507,7 +2507,7 @@
 
     // --- 4. ESTADO DAS CONFIGURAÇÕES PSXRECOMP ---
     const defaultState = {
-      renderer_backend: 'vulkan',
+      renderer_backend: 'opengl',
       internal_scale: '4',
       aspect_ratio: '20:9',
       pgxp_cpu_mode: true,
@@ -2623,6 +2623,12 @@
             if (!ok && next) {
               setToggle('btn-load-textures', false);
               showToast('Nenhuma textura encontrada na pasta selecionada!');
+            } else if (next && state.renderer_backend !== 'opengl') {
+              state.renderer_backend = 'opengl';
+              const rSel = document.getElementById('cfg-renderer');
+              if (rSel) rSel.value = 'opengl';
+              try { localStorage.setItem('mk4_psxrecomp_settings', JSON.stringify(state)); } catch (_) {}
+              showToast('Texturas HD ativadas! Backend alterado para OpenGL (necessário para texturas HD).');
             } else {
               showToast(next ? 'Carregamento de texturas HD ativado!' : 'Carregamento de texturas HD desativado.');
             }
@@ -3040,19 +3046,36 @@ unlock_secret_fighters = ${state.unlock_secret_fighters}
     });
 
     // --- 6. FPS COUNTER ---
-    let lastTime = performance.now();
-    let frames = 0;
-    function tickFps(now) {
-      frames++;
-      if (now - lastTime >= 500) {
-        const fps = Math.round((frames * 1000) / (now - lastTime));
-        document.getElementById('fps-hud').textContent = `FPS: ${fps}`;
-        frames = 0;
-        lastTime = now;
+    const fpsHudEl = document.getElementById('fps-hud');
+    if (window.PSXRecompBridge && typeof window.PSXRecompBridge.getEngineFps === 'function') {
+      fpsHudEl.textContent = 'FPS: --';
+      setInterval(() => {
+        if (!state.show_fps || !IS_GAMEPLAY_OVERLAY) return;
+        const engineFps = Number(window.PSXRecompBridge.getEngineFps()) || 0;
+        const presentFps = (typeof window.PSXRecompBridge.getPresentFps === 'function')
+          ? (Number(window.PSXRecompBridge.getPresentFps()) || 0)
+          : 0;
+        if (presentFps > 0 && Math.abs(presentFps - engineFps) >= 2) {
+          fpsHudEl.textContent = `FPS: ${Math.round(engineFps)} (GPU: ${Math.round(presentFps)})`;
+        } else {
+          fpsHudEl.textContent = `FPS: ${Math.round(engineFps)}`;
+        }
+      }, 250);
+    } else {
+      let lastTime = performance.now();
+      let frames = 0;
+      function tickFps(now) {
+        frames++;
+        if (now - lastTime >= 500) {
+          const fps = Math.round((frames * 1000) / (now - lastTime));
+          fpsHudEl.textContent = `FPS: ${fps}`;
+          frames = 0;
+          lastTime = now;
+        }
+        requestAnimationFrame(tickFps);
       }
       requestAnimationFrame(tickFps);
     }
-    requestAnimationFrame(tickFps);
 
     function showToast(msg) {
       const t = document.getElementById('toast');

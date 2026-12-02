@@ -439,8 +439,16 @@ public class LauncherActivity extends Activity {
             JSONObject obj = (settingsJson != null && !settingsJson.isEmpty())
                     ? new JSONObject(settingsJson)
                     : new JSONObject();
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            boolean loadTex = prefs.getBoolean(KEY_LOAD_TEXTURES, false);
+            String texDir = resolveTexturasDir(prefs);
+            boolean useHdTextures = loadTex && texDir != null && !texDir.isEmpty();
+
             String renderer = obj.optString("renderer_backend", "opengl").toLowerCase();
             if (!renderer.equals("software") && !renderer.equals("opengl") && !renderer.equals("vulkan")) {
+                renderer = "opengl";
+            }
+            if (useHdTextures && !renderer.equals("opengl")) {
                 renderer = "opengl";
             }
             String scaleRaw = obj.optString("internal_scale", "4").trim();
@@ -474,11 +482,8 @@ public class LauncherActivity extends Activity {
                 fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
 
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            boolean loadTex = prefs.getBoolean(KEY_LOAD_TEXTURES, false);
-            String texDir = resolveTexturasDir(prefs);
             StringBuilder hdCfg = new StringBuilder();
-            if (loadTex && texDir != null && !texDir.isEmpty()) {
+            if (useHdTextures) {
                 hdCfg.append("root=").append(texDir).append("\n");
                 hdCfg.append("load=1\n");
                 hdCfg.append("dump=0\n");
