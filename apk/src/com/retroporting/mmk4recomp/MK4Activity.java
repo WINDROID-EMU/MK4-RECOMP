@@ -19,7 +19,19 @@ import org.libsdl.app.SDLActivity;
 
 public class MK4Activity extends SDLActivity {
     public static final String EXTRA_DISC_PATH = "disc_path";
+    public static final String EXTRA_NETPLAY = "netplay";
+    public static final String EXTRA_NET_SLOT = "net_slot";
+    public static final String EXTRA_NET_BIND = "net_bind";
+    public static final String EXTRA_NET_PEER = "net_peer";
+    public static final String EXTRA_NET_DELAY = "net_delay";
+    public static final String EXTRA_NET_SESSION_ID = "net_session_id";
     private String discPath = "";
+    private boolean netplayEnabled = false;
+    private int netSlot = 0;
+    private String netBind = "0.0.0.0:7777";
+    private String netPeer = "";
+    private int netDelay = 2;
+    private long netSessionId = 1;
     private WebView overlayWebView;
 
     public static native void nativeSetTouchButton(String code, boolean pressed);
@@ -27,8 +39,18 @@ public class MK4Activity extends SDLActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Intent intent = getIntent();
-        if (intent != null && intent.hasExtra(EXTRA_DISC_PATH)) {
-            discPath = intent.getStringExtra(EXTRA_DISC_PATH);
+        if (intent != null) {
+            if (intent.hasExtra(EXTRA_DISC_PATH)) {
+                discPath = intent.getStringExtra(EXTRA_DISC_PATH);
+            }
+            netplayEnabled = intent.getBooleanExtra(EXTRA_NETPLAY, false);
+            netSlot = intent.getIntExtra(EXTRA_NET_SLOT, 0);
+            String b = intent.getStringExtra(EXTRA_NET_BIND);
+            if (b != null && !b.isEmpty()) netBind = b;
+            String p = intent.getStringExtra(EXTRA_NET_PEER);
+            if (p != null) netPeer = p;
+            netDelay = intent.getIntExtra(EXTRA_NET_DELAY, 2);
+            netSessionId = intent.getLongExtra(EXTRA_NET_SESSION_ID, 1L);
         }
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(savedInstanceState);
@@ -122,9 +144,24 @@ public class MK4Activity extends SDLActivity {
 
     @Override
     protected String[] getArguments() {
+        java.util.ArrayList<String> args = new java.util.ArrayList<String>();
         if (discPath != null && !discPath.isEmpty()) {
-            return new String[] { "--disc", discPath };
+            args.add("--disc");
+            args.add(discPath);
         }
-        return new String[0];
+        if (netplayEnabled && netPeer != null && !netPeer.isEmpty()) {
+            args.add("--netplay");
+            args.add("--net-slot");
+            args.add(String.valueOf(netSlot));
+            args.add("--net-bind");
+            args.add(netBind);
+            args.add("--net-peer");
+            args.add(netPeer);
+            args.add("--net-delay");
+            args.add(String.valueOf(netDelay));
+            args.add("--net-session-id");
+            args.add(String.valueOf(netSessionId));
+        }
+        return args.toArray(new String[0]);
     }
 }

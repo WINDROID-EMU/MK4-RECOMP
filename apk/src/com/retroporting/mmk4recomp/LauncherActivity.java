@@ -3,6 +3,7 @@ package com.retroporting.mmk4recomp;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -44,10 +46,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -484,7 +494,291 @@ public class LauncherActivity extends Activity {
         startActivity(intent);
     }
 
+    private void launchNetplayGame(String settingsJson, int slot, String bindHostPort,
+                                   String peerHostPort, int delay, long sessionId) {
+        String discPath = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, "");
+        if (discPath == null || discPath.isEmpty() || !new File(discPath).exists()) {
+            sendLanStatus("error", "Selecione a ROM do jogo antes de iniciar o Multiplayer!");
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    openDirectoryPicker();
+                }
+            });
+            return;
+        }
+        writeRecompilerSettings(settingsJson);
+        Intent intent = new Intent(this, MK4Activity.class);
+        intent.putExtra(MK4Activity.EXTRA_DISC_PATH, discPath);
+        intent.putExtra(MK4Activity.EXTRA_NETPLAY, true);
+        intent.putExtra(MK4Activity.EXTRA_NET_SLOT, slot);
+        intent.putExtra(MK4Activity.EXTRA_NET_BIND, bindHostPort);
+        intent.putExtra(MK4Activity.EXTRA_NET_PEER, peerHostPort);
+        intent.putExtra(MK4Activity.EXTRA_NET_DELAY, delay);
+        intent.putExtra(MK4Activity.EXTRA_NET_SESSION_ID, sessionId);
+        startActivity(intent);
+    }
+
+    private static final int LAN_LOBBY_PORT = 17777;
+    private volatile boolean lanRunning = false;
+    private volatile DatagramSocket lanSocket = null;
+    private WifiManager.MulticastLock lanMulticastLock = null;
+
+    private void sendLanStatus(String state, String message) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("state", state);
+            obj.put("message", message);
+            sendJsCall("window.onLanStatus", obj.toString());
+        } catch (Exception ignored) {}
+    }
+
+    private void closeLanSocket() {
+        lanRunning = false;
+        DatagramSocket s = lanSocket;
+        lanSocket = null;
+        if (s != null) {
+            try { s.close(); } catch (Exception ignored) {}
+        }
+        if (lanMulticastLock != null) {
+            try {
+                if (lanMulticastLock.isHeld()) lanMulticastLock.release();
+            } catch (Exception ignored) {}
+            lanMulticastLock = null;
+        }
+    }
+
+    private String resolveLocalIpv4() {
+        try {
+            String fallback = "";
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements()) {
+                NetworkInterface iface = ifaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback()) continue;
+                String name = iface.getName().toLowerCase();
+                Enumeration<InetAddress> addrs = iface.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        String ip = addr.getHostAddress();
+                        if (name.contains("wlan") || name.contains("ap") || name.contains("swlan")) {
+                            return ip;
+                        }
+                        if (fallback.isEmpty()) fallback = ip;
+                    }
+                }
+            }
+            return fallback;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     public class PSXRecompBridge {
+        @JavascriptInterface
+        public String getLocalIpAddress() {
+            return resolveLocalIpv4();
+        }
+
+        @JavascriptInterface
+        public void stopLanLobby() {
+            closeLanSocket();
+        }
+
+        @JavascriptInterface
+        public void startLanHost(final String hostName, final int delay, final String settingsJson) {
+            closeLanSocket();
+            final String discPath = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, "");
+            if (discPath == null || discPath.isEmpty() || !new File(discPath).exists()) {
+                sendLanStatus("error", "Selecione a ROM do jogo antes de criar a sala!");
+                return;
+            }
+            lanRunning = true;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                        if (wm != null) {
+                            lanMulticastLock = wm.createMulticastLock("mk4_lan");
+                            lanMulticastLock.setReferenceCounted(false);
+                            lanMulticastLock.acquire();
+                        }
+                        final String myIp = resolveLocalIpv4();
+                        final long sessionId = 100000L + (System.currentTimeMillis() % 899999L);
+                        final String safeName = (hostName != null && !hostName.trim().isEmpty())
+                                ? hostName.replace("|", "").trim() : "Host MK4";
+                        DatagramSocket sock = new DatagramSocket(LAN_LOBBY_PORT);
+                        sock.setBroadcast(true);
+                        sock.setSoTimeout(1000);
+                        lanSocket = sock;
+                        sendLanStatus("hosting", "Sala criada (" + (myIp.isEmpty() ? "Wi-Fi" : myIp) + ":7777). Aguardando P2...");
+                        byte[] buf = new byte[1024];
+                        long lastBeacon = 0;
+                        while (lanRunning && !sock.isClosed()) {
+                            long now = System.currentTimeMillis();
+                            if (now - lastBeacon >= 1000) {
+                                lastBeacon = now;
+                                String beacon = "MK4_HOST|" + safeName + "|" + myIp + "|7777|" + sessionId;
+                                byte[] bData = beacon.getBytes(StandardCharsets.UTF_8);
+                                try {
+                                    sock.send(new DatagramPacket(bData, bData.length,
+                                            InetAddress.getByName("255.255.255.255"), LAN_LOBBY_PORT));
+                                } catch (Exception ignored) {}
+                            }
+                            try {
+                                DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+                                sock.receive(pkt);
+                                String msg = new String(pkt.getData(), 0, pkt.getLength(), StandardCharsets.UTF_8).trim();
+                                if (msg.equals("MK4_DISCOVER")) {
+                                    String beacon = "MK4_HOST|" + safeName + "|" + myIp + "|7777|" + sessionId;
+                                    byte[] bData = beacon.getBytes(StandardCharsets.UTF_8);
+                                    sock.send(new DatagramPacket(bData, bData.length, pkt.getAddress(), pkt.getPort()));
+                                } else if (msg.startsWith("MK4_JOIN|")) {
+                                    String[] parts = msg.split("\\|");
+                                    String clientName = parts.length > 1 ? parts[1] : "P2";
+                                    int clientPort = parts.length > 2 ? Integer.parseInt(parts[2]) : 7778;
+                                    final String clientIp = pkt.getAddress().getHostAddress();
+                                    String ack = "MK4_START|" + sessionId + "|7777";
+                                    byte[] ackBytes = ack.getBytes(StandardCharsets.UTF_8);
+                                    for (int k = 0; k < 3; k++) {
+                                        sock.send(new DatagramPacket(ackBytes, ackBytes.length, pkt.getAddress(), pkt.getPort()));
+                                    }
+                                    closeLanSocket();
+                                    sendLanStatus("connected", "Jogador 2 (" + clientName + " - " + clientIp + ") conectado! Iniciando...");
+                                    runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            launchNetplayGame(settingsJson, 0, "0.0.0.0:7777",
+                                                    clientIp + ":" + clientPort, Math.max(1, delay), sessionId);
+                                        }
+                                    });
+                                    return;
+                                }
+                            } catch (java.net.SocketTimeoutException ignored) {}
+                        }
+                    } catch (Exception e) {
+                        if (lanRunning) {
+                            sendLanStatus("error", "Erro ao criar sala: " + e.getMessage());
+                        }
+                        closeLanSocket();
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void startLanScan() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    DatagramSocket sock = null;
+                    try {
+                        sock = new DatagramSocket();
+                        sock.setBroadcast(true);
+                        sock.setSoTimeout(350);
+                        byte[] probe = "MK4_DISCOVER".getBytes(StandardCharsets.UTF_8);
+                        sock.send(new DatagramPacket(probe, probe.length,
+                                InetAddress.getByName("255.255.255.255"), LAN_LOBBY_PORT));
+                        Map<String, JSONObject> rooms = new HashMap<String, JSONObject>();
+                        byte[] buf = new byte[1024];
+                        long deadline = System.currentTimeMillis() + 2500;
+                        while (System.currentTimeMillis() < deadline) {
+                            try {
+                                DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+                                sock.receive(pkt);
+                                String msg = new String(pkt.getData(), 0, pkt.getLength(), StandardCharsets.UTF_8).trim();
+                                if (msg.startsWith("MK4_HOST|")) {
+                                    String[] parts = msg.split("\\|");
+                                    String name = parts.length > 1 ? parts[1] : "Host MK4";
+                                    String ip = pkt.getAddress().getHostAddress();
+                                    int port = parts.length > 3 ? Integer.parseInt(parts[3]) : 7777;
+                                    long sid = parts.length > 4 ? Long.parseLong(parts[4]) : 1L;
+                                    JSONObject r = new JSONObject();
+                                    r.put("name", name);
+                                    r.put("ip", ip);
+                                    r.put("port", port);
+                                    r.put("sessionId", sid);
+                                    rooms.put(ip, r);
+                                }
+                            } catch (java.net.SocketTimeoutException ignored) {}
+                        }
+                        JSONArray arr = new JSONArray();
+                        for (JSONObject r : rooms.values()) arr.put(r);
+                        sendJsCall("window.onLanRooms", arr.toString());
+                    } catch (Exception e) {
+                        sendJsCall("window.onLanRooms", "[]");
+                    } finally {
+                        if (sock != null) try { sock.close(); } catch (Exception ignored) {}
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void joinLanHost(final String hostIp, final String clientName, final int delay, final String settingsJson) {
+            closeLanSocket();
+            final String discPath = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_LAST_DISC, "");
+            if (discPath == null || discPath.isEmpty() || !new File(discPath).exists()) {
+                sendLanStatus("error", "Selecione a ROM do jogo antes de entrar na sala!");
+                return;
+            }
+            if (hostIp == null || hostIp.trim().isEmpty()) {
+                sendLanStatus("error", "Informe o IP do Host.");
+                return;
+            }
+            lanRunning = true;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        final String cleanIp = hostIp.trim();
+                        final String safeName = (clientName != null && !clientName.trim().isEmpty())
+                                ? clientName.replace("|", "").trim() : "Cliente MK4";
+                        DatagramSocket sock = new DatagramSocket();
+                        sock.setSoTimeout(800);
+                        lanSocket = sock;
+                        sendLanStatus("joining", "Conectando a " + cleanIp + "...");
+                        InetAddress target = InetAddress.getByName(cleanIp);
+                        byte[] joinBytes = ("MK4_JOIN|" + safeName + "|7778").getBytes(StandardCharsets.UTF_8);
+                        byte[] buf = new byte[1024];
+                        for (int attempt = 0; attempt < 6 && lanRunning && !sock.isClosed(); attempt++) {
+                            sock.send(new DatagramPacket(joinBytes, joinBytes.length, target, LAN_LOBBY_PORT));
+                            try {
+                                DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+                                sock.receive(pkt);
+                                String msg = new String(pkt.getData(), 0, pkt.getLength(), StandardCharsets.UTF_8).trim();
+                                if (msg.startsWith("MK4_START|")) {
+                                    String[] parts = msg.split("\\|");
+                                    final long sessionId = parts.length > 1 ? Long.parseLong(parts[1]) : 1L;
+                                    final int hostGamePort = parts.length > 2 ? Integer.parseInt(parts[2]) : 7777;
+                                    closeLanSocket();
+                                    sendLanStatus("connected", "Conectado ao Host " + cleanIp + "! Iniciando partida...");
+                                    runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            launchNetplayGame(settingsJson, 1, "0.0.0.0:7778",
+                                                    cleanIp + ":" + hostGamePort, Math.max(1, delay), sessionId);
+                                        }
+                                    });
+                                    return;
+                                }
+                            } catch (java.net.SocketTimeoutException ignored) {}
+                        }
+                        if (lanRunning) {
+                            sendLanStatus("error", "Sem resposta do Host (" + cleanIp + "). Verifique o Wi-Fi/Hotspot.");
+                        }
+                        closeLanSocket();
+                    } catch (Exception e) {
+                        if (lanRunning) {
+                            sendLanStatus("error", "Erro ao conectar: " + e.getMessage());
+                        }
+                        closeLanSocket();
+                    }
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void startGame(final String settingsJson) {
             runOnUiThread(new Runnable() {
