@@ -1430,10 +1430,10 @@
 
     const DEFAULT_TOUCH_LAYOUT = [
       { id: 'dpad',   type: 'dpad', label: '',    code: 'DPAD',  x: 15, y: 68, baseSize: 146 },
-      { id: 'btn_hp', type: 'btn',  label: 'HP',  code: 'TRIANGLE', icon: 'hp',  x: 80, y: 44, baseSize: 64 },
-      { id: 'btn_hk', type: 'btn',  label: 'HK',  code: 'CIRCLE',   icon: 'hk',  x: 90, y: 58, baseSize: 64 },
-      { id: 'btn_lp', type: 'btn',  label: 'LP',  code: 'SQUARE',   icon: 'lp',  x: 70, y: 60, baseSize: 64 },
-      { id: 'btn_lk', type: 'btn',  label: 'LK',  code: 'CROSS',    icon: 'lk',  x: 80, y: 76, baseSize: 64 },
+      { id: 'btn_hp', type: 'btn',  label: 'HP',  code: 'SQUARE',   icon: 'hp',  x: 80, y: 44, baseSize: 64 },
+      { id: 'btn_hk', type: 'btn',  label: 'HK',  code: 'TRIANGLE', icon: 'hk',  x: 90, y: 58, baseSize: 64 },
+      { id: 'btn_lp', type: 'btn',  label: 'LP',  code: 'CROSS',    icon: 'lp',  x: 70, y: 60, baseSize: 64 },
+      { id: 'btn_lk', type: 'btn',  label: 'LK',  code: 'CIRCLE',   icon: 'lk',  x: 80, y: 76, baseSize: 64 },
       { id: 'btn_blk',type: 'btn',  label: 'BLK', code: 'R1',       icon: 'blk', x: 67, y: 82, baseSize: 58 },
       { id: 'btn_run',type: 'btn',  label: 'RUN', code: 'L1',       icon: 'run', x: 91, y: 80, baseSize: 58 },
       { id: 'btn_wpn',type: 'btn',  label: 'WPN', code: 'R2',       icon: 'wpn', x: 91, y: 36, baseSize: 54 },
@@ -2479,6 +2479,9 @@
         state = { ...state, ...parsed };
         if (!Array.isArray(state.touch_layout) || state.touch_layout.length === 0) {
           state.touch_layout = JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+        } else {
+          const codeById = Object.fromEntries(DEFAULT_TOUCH_LAYOUT.map(n => [n.id, n.code]));
+          state.touch_layout.forEach(n => { if (codeById[n.id]) n.code = codeById[n.id]; });
         }
       }
     } catch (_) {}
