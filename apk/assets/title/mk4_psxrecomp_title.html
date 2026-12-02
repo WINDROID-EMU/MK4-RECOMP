@@ -1332,8 +1332,8 @@
 
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-label">Carregar Texturas HD (TEXTURAS/LOAD)</span>
-            <span class="setting-key" id="tex-pack-status">Selecione a pasta TEXTURAS (requer texturas em DUMP)</span>
+            <span class="setting-label">Carregar Texturas HD</span>
+            <span class="setting-key" id="tex-pack-status">Selecione a pasta com suas texturas HD</span>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <button class="action-btn" id="btn-pick-texturas" type="button">PASTA TEXTURAS</button>
@@ -2338,13 +2338,14 @@
       if (!st) return;
       if (statusEl) {
         if (!st.root) {
-          statusEl.textContent = 'Selecione a pasta TEXTURAS (com subpastas DUMP e LOAD)';
+          statusEl.textContent = 'Selecione a pasta com suas texturas HD';
           statusEl.style.color = '#b8aa92';
         } else if (!st.validated) {
-          statusEl.textContent = `DUMP vazio em ${st.root} — extraia texturas primeiro`;
+          statusEl.textContent = `Nenhuma textura encontrada em ${st.root}`;
           statusEl.style.color = '#ff7b72';
         } else {
-          statusEl.textContent = `Validado: ${st.dumpCount} em DUMP · ${st.loadCount} em LOAD`;
+          const extra = st.dumpCount > 0 ? ` · ${st.dumpCount} em DUMP` : '';
+          statusEl.textContent = `${st.root} (${st.loadCount} texturas${extra})`;
           statusEl.style.color = '#a9e674';
         }
       }
@@ -2548,9 +2549,9 @@
             const ok = window.PSXRecompBridge.setLoadTexturesEnabled(next);
             if (!ok && next) {
               setToggle('btn-load-textures', false);
-              showToast('Validação falhou: nenhuma textura encontrada na pasta DUMP!');
+              showToast('Nenhuma textura encontrada na pasta selecionada!');
             } else {
-              showToast(next ? 'Carregamento de texturas HD (LOAD) ativado!' : 'Carregamento de texturas HD desativado.');
+              showToast(next ? 'Carregamento de texturas HD ativado!' : 'Carregamento de texturas HD desativado.');
             }
             refreshTexturePackUI();
           }

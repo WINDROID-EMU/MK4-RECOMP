@@ -624,8 +624,9 @@ public class LauncherActivity extends Activity {
         public boolean setLoadTexturesEnabled(boolean enabled) {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String texDir = resolveTexturasDir(prefs);
-            int dumpCount = countImageFiles(findSubDir(texDir, "DUMP", "dumps"));
-            if (enabled && dumpCount == 0) {
+            int loadCount = countLoadImages(texDir);
+            int dumpCount = countDumpImages(texDir);
+            if (enabled && (texDir == null || texDir.isEmpty() || (loadCount == 0 && dumpCount == 0))) {
                 prefs.edit().putBoolean(KEY_LOAD_TEXTURES, false).apply();
                 return false;
             }
@@ -763,18 +764,38 @@ public class LauncherActivity extends Activity {
         return count;
     }
 
+    private int countLoadImages(String root) {
+        if (root == null || root.isEmpty()) return 0;
+        File sub = findSubDir(root, "LOAD", "replacements");
+        if (sub != null) return countImageFiles(sub);
+        return countImageFiles(new File(root));
+    }
+
+    private int countDumpImages(String root) {
+        if (root == null || root.isEmpty()) return 0;
+        File sub = findSubDir(root, "DUMP", "dumps");
+        if (sub != null) return countImageFiles(sub);
+        File parent = new File(root).getParentFile();
+        if (parent != null) {
+            File pSub = findSubDir(parent.getAbsolutePath(), "DUMP", "dumps");
+            if (pSub != null) return countImageFiles(pSub);
+        }
+        return 0;
+    }
+
     private String buildTexturePackStatusJson() {
         try {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String root = resolveTexturasDir(prefs);
-            int dumpCount = countImageFiles(findSubDir(root, "DUMP", "dumps"));
-            int loadCount = countImageFiles(findSubDir(root, "LOAD", "replacements"));
-            boolean enabled = prefs.getBoolean(KEY_LOAD_TEXTURES, false) && dumpCount > 0;
+            int dumpCount = countDumpImages(root);
+            int loadCount = countLoadImages(root);
+            boolean validated = (root != null && !root.isEmpty() && (loadCount > 0 || dumpCount > 0));
+            boolean enabled = prefs.getBoolean(KEY_LOAD_TEXTURES, false) && validated;
             JSONObject obj = new JSONObject();
             obj.put("root", root);
             obj.put("dumpCount", dumpCount);
             obj.put("loadCount", loadCount);
-            obj.put("validated", dumpCount > 0);
+            obj.put("validated", validated);
             obj.put("enabled", enabled);
             return obj.toString();
         } catch (Exception e) {
