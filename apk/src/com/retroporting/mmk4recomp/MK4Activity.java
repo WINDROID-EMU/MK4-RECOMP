@@ -1,9 +1,11 @@
 package com.retroporting.mmk4recomp;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -33,6 +35,7 @@ public class MK4Activity extends SDLActivity {
     private int netDelay = 2;
     private long netSessionId = 1;
     private WebView overlayWebView;
+    private WifiManager.WifiLock wifiLock;
 
     public static native void nativeSetTouchButton(String code, boolean pressed);
 
@@ -49,8 +52,11 @@ public class MK4Activity extends SDLActivity {
             if (b != null && !b.isEmpty()) netBind = b;
             String p = intent.getStringExtra(EXTRA_NET_PEER);
             if (p != null) netPeer = p;
-            netDelay = intent.getIntExtra(EXTRA_NET_DELAY, 2);
+            netDelay = intent.getIntExtra(EXTRA_NET_DELAY, 4);
             netSessionId = intent.getLongExtra(EXTRA_NET_SESSION_ID, 1L);
+        }
+        if (netplayEnabled) {
+            acquireLowLatencyWifiLock();
         }
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(savedInstanceState);
@@ -87,6 +93,31 @@ public class MK4Activity extends SDLActivity {
             return getSharedPreferences("mmk4recomp_prefs", MODE_PRIVATE)
                     .getBoolean("show_fps", false);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void acquireLowLatencyWifiLock() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm == null) return;
+            int mode = (Build.VERSION.SDK_INT >= 29)
+                    ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifiLock = wm.createWifiLock(mode, "mk4_netplay_low_latency");
+            wifiLock.setReferenceCounted(false);
+            wifiLock.acquire();
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (wifiLock != null) {
+            try {
+                if (wifiLock.isHeld()) wifiLock.release();
+            } catch (Exception ignored) {}
+            wifiLock = null;
+        }
+        super.onDestroy();
     }
 
     @Override
